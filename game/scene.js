@@ -3,6 +3,7 @@ import {rng,disc,line,halo,flare,motes,guideRing,koi,whirl} from './ink.js';
 import {dragon,welcomeDragon,flight} from './dragon.js';
 import {mirrorPath,reflected} from './moon.js';
 import {moonSky,moonObjects,moonEnding,moonTarget,rise} from './moonlight.js';
+import {ornaments} from './ornaments.js';
 
 const {sin,cos,PI}=Math;
 const face='"Kaiti SC",STKaiti,KaiTi,"Noto Serif CJK SC",serif';
@@ -130,8 +131,7 @@ export class Scene {
           if(a.kind==='lamp')this.fx.push({mode:'lift',item:a,age:0,life:1.46});
           this.ripple(a);this.burst(a,51);this.burst(a,12,'red',.74);
         }
-        const name=e.moon?[' 盏灯',' 对鲤',' 颗珠'][e.stage]:' 尾鲤';
-        this.notify(e.center,(xp>1?xp+name+'  ':'')+'+'+e.points);
+        this.notify(e.center,(xp>1?xp+' '+e.measure+'  ':'')+'+'+e.points);
         break;
       }
       case 'penalty':
@@ -146,7 +146,12 @@ export class Scene {
       case 'unlock':this.burst(g.center,110);this.ripple(g.center,true,260);break;
       case 'dawn':
         this.burst(g.center,100);
-        this.cinema=g.history.map((path,i)=>({path,mirrored:g.mirroredStrokes.has(i),delay:i*1.52/Math.max(1,g.history.length-1)}));
+        // Space the returning dragons across the whole journey, including the final stroke.
+        this.cinema=Array.from({length:Math.min(20,g.history.length)},(_,i)=>{
+          const u=i/Math.max(1,Math.min(20,g.history.length)-1);
+          const index=Math.round(u*(g.history.length-1));
+          return {path:g.history[index],mirrored:g.mirroredStrokes.has(index),delay:u*1.52};
+        });
         break;
     }
   }
@@ -180,13 +185,13 @@ export class Scene {
   }
   skyTarget(g) {
     if(g.moon)return moonTarget(g);
-    return g.eclipse?g.center:{x:this.w*.754,y:this.h*.216};
+    return g.eclipse?g.center:{x:this.w*.754,y:this.h*(g.level.form?.147:.216)};
   }
   background(g) {
     const {w,h,c,t}=this;
     if(g.moon){moonSky(this,g);return}
     if(!g.eclipse){
-      redSun(c,this.skyTarget(g),g.unit*.119,t,g.stage===0?.52:.86);
+      redSun(c,this.skyTarget(g),g.unit*(g.level.form?.079:.119),t,g.stage===0?.52:.86);
       flock(c,w,h,t);
     }else if(g.phase!=='dawn'||g.phaseTime<3.27){
       eclipse(c,g.center,g.sunRadius,t,g.progress,g.unlocked);
@@ -327,7 +332,8 @@ export class Scene {
       guideRing(c,g.center,r,t);
       welcomeDragon(c,this.img,g.center,r,t);
     }
-    if(g.moon)moonObjects(this,g);
+    if(g.level.form)ornaments(this,g);
+    else if(g.moon)moonObjects(this,g);
     else for(const a of g.items) {
       const k=g.elapsed===0?1:clamp(a.age*4+.38,.48,1);
       if(a.kind==='vortex')whirl(c,a,t,g.eclipse);
@@ -352,7 +358,10 @@ export class Scene {
       c.fillStyle=g.night?'#081223d4':'#fff2dbd5';c.fillRect(0,0,w,h);
       const msg=g.phase==='lost'?'时辰已尽':g.level.title+' · 卷成';
       text(c,msg,g.center,55,g.night?'#fff3cb':'#282321',g.night);
-      if(g.phase==='passing')text(c,g.practice?'研习完成':'余时加分  +'+Math.ceil(g.remaining)*20,{x:w/2,y:h*.495+70},27,g.night?'#abf5f5':'#a32815',g.night);
+      if(g.phase==='passing'){
+        text(c,g.practice?'研习完成':'余时加分  +'+Math.ceil(g.remaining)*20,{x:w/2,y:h*.495+70},27,g.night?'#abf5f5':'#a32815',g.night);
+        if(!g.practice)text(c,'下一卷 · '+g.levels[g.stage+1].title,{x:w/2,y:h*.495-78},27,g.night?'#c5ecec':'#674832',g.night);
+      }
       c.restore();
     }
   }

@@ -1,4 +1,7 @@
-import {moonChapters,populateMoon,moveMoon,moonCatch,reflected,halves} from './moon.js';
+import {chapters,moonChapters} from './chapters.js';
+import {populateFormation,moveFormation,formationCatch} from './formations.js';
+import {populateMoon,moveMoon,moonCatch,reflected,halves} from './moon.js';
+export {chapters};
 
 export const TAU = 2 * Math.PI;
 export const clamp = (n, min, max) => Math.max(min, Math.min(max,n));
@@ -9,12 +12,6 @@ function clockSeconds(value) {
   const whole=Math.round(value);
   return Math.abs(value-whole)<1e-9?whole:value;
 }
-
-export const chapters = [
-  {title:'游鳞', index:'壹', quota:9, seconds:30, fish:7, speed:31, length:1.5, danger:0},
-  {title:'惊澜', index:'贰', quota:13, seconds:32, fish:9, speed:48, length:1.64, danger:3},
-  {title:'逐日', index:'叁', quota:3, seconds:25, fish:3, speed:52, length:1.84, danger:2}
-];
 
 export function contains(poly, p) {
   let inside=false;
@@ -56,22 +53,24 @@ export class Journey {
     this.items=[];
     this.history=[];
   }
-  get level() {return (this.moon?moonChapters:chapters)[this.stage]}
+  get levels() {return this.moon?moonChapters:chapters}
+  get level() {return this.levels[this.stage]}
   get unit() {return Math.min(this.w,this.h,820)}
   get center() {return {x:this.w/2,y:this.h*.495}}
   get sunRadius() {return this.unit*.104}
   get maxLength() {return this.unit*this.level.length}
-  get eclipse() {return !this.moon&&this.stage===2}
+  get eclipse() {return !this.moon&&Boolean(this.level?.finale)}
   get night() {return this.moon||this.eclipse}
-  get unlocked() {return this.stage===2 && this.progress>=this.level.quota}
-  get mirrored() {return this.moon&&(this.stage===1||this.unlocked)}
+  get unlocked() {return Boolean(this.level?.finale)&&this.progress>=this.level.quota}
+  get mirrored() {return this.moon&&Boolean(this.level.mirror||this.unlocked)}
   get partRadius() {return this.unit*.069}
   get canDraw() {return this.phase==='ready' || this.phase==='active'}
   resize(w,h) {
     const sx=w/this.w,sy=h/this.h;
     const oldUnit=this.unit;
     this.w=w;this.h=h;
-    if(this.moon) moveMoon(this,0);
+    if(this.level?.form) moveFormation(this,0);
+    else if(this.moon) moveMoon(this,0);
     else for(const a of this.items) {
       if(this.eclipse) {
         a.radius*=this.unit/oldUnit;
@@ -79,7 +78,7 @@ export class Journey {
       }else {a.x*=sx;a.y*=sy}
     }
     this.release(false);
-    if(this.phase==='ready'&&!this.moon) this.populate();
+    if(this.phase==='ready'&&!this.moon&&!this.level.form) this.populate();
   }
   start(route='sun',practiceStage=null) {
     this.moon=route==='moon';this.practice=practiceStage!==null;
@@ -90,18 +89,29 @@ export class Journey {
     this.enter(practiceStage??0);
   }
   enter(index) {
+    const {score,count,bestLoop,bestChain,bestStroke,mirrorBest,runTime}=this;
+    this.checkpoint={score,count,bestLoop,bestChain,bestStroke,mirrorBest,runTime};
+    this.strokeStart=this.history.length;
     this.stage=index;
     this.phase='ready';
     this.remaining=this.level.seconds;
     this.progress=0;
     this.chain=0;this.chainTime=0;
-    this.elapsed=0;this.phaseTime=0;this.snared=0;
+    this.elapsed=0;this.phaseTime=0;this.snared=0;this.misses=0;
     this.release(false);
     this.populate();
-    this.emit({type:'stage',stage:index,moon:this.moon});
+    this.emit({type:'stage',stage:index,moon:this.moon,form:this.level.form});
+  }
+  retry() {
+    if(this.practice||this.phase!=='done'||this.won)return;
+    Object.assign(this,this.checkpoint);
+    this.history.length=this.strokeStart;
+    for(const i of this.mirroredStrokes)if(i>=this.strokeStart)this.mirroredStrokes.delete(i);
+    this.enter(this.stage);
   }
   populate() {
     this.items=[];
+    if(this.level.form){populateFormation(this);return}
     if(this.moon) {populateMoon(this);return}
     if(this.eclipse){
       for(let i=0;i<3;i++) this.spawn('gold',-Math.PI/2+i*TAU/3,.299);
@@ -146,6 +156,7 @@ export class Journey {
     a.angle=a.orbit+(a.kind==='vortex'?-1:1)*Math.PI*.5;
   }
   moveItems(dt) {
+    if(this.level.form){moveFormation(this,dt);return}
     if(this.moon){moveMoon(this,dt);return}
     for(const a of this.items){
       a.age+=dt;
@@ -224,6 +235,7 @@ export class Journey {
       const complete=targets.some(p=>contains(loop,p)&&loop.every((a,i)=>
         segmentDistanceSq(p,a,loop[(i+1)%loop.length])>=radius**2));
       if(!complete) {
+        this.misses++;
         this.emit({type:'miss',path:loop,center,message:this.moon?'沿半月外侧合圈':'沿日轮外侧合圈'});
         return;
       }
@@ -236,29 +248,35 @@ export class Journey {
       this.emit({type:'miss',path:loop,center,message:''});
       return;
     }
-    const caught=this.moon?moonCatch(this,enclosed):{items:enclosed,units:enclosed.length};
+    const caught=this.level.form?formationCatch(this,enclosed,loop):
+      this.moon?moonCatch(this,enclosed):{items:enclosed,units:enclosed.length};
     if(!caught.units){
+      this.misses++;
       this.emit({type:'miss',path:loop,center,message:caught.message});
       return;
     }
     this.remember(loop);
-    const n=caught.items.filter(a=>a.kind!=='lamp'&&a.kind!=='pearl').length;
+    const n=caught.items.filter(a=>['koi','gold','silver'].includes(a.kind)).length;
     this.progress+=caught.units;
     this.count+=n;
     this.chain=this.chainTime>0?this.chain+1:1;
-    if(this.mirrored)this.mirrorBest=Math.max(this.mirrorBest,caught.units);
-    if(n>this.bestLoop || (n===this.bestLoop && (!this.bestStroke||loop.length>this.bestStroke.length))) {
+    if(this.moon&&this.stage===1)this.mirrorBest=Math.max(this.mirrorBest,caught.units);
+    if(n>this.bestLoop || (n>0&&n===this.bestLoop&&loop.length>this.bestStroke.length)) {
       this.bestStroke=loop.map(({x,y})=>({x,y}));
     }
     this.bestLoop=Math.max(n,this.bestLoop);
     this.bestChain=Math.max(this.chain,this.bestChain);
     this.chainTime=3.25;
-    const base=this.moon?[250,320,450][this.stage]:this.eclipse?300:100;
-    const earned=base*caught.units**2+50*(this.chain-1)*caught.units;
+    const earned=this.level.points*caught.units**2+50*(this.chain-1)*caught.units;
     this.score+=earned;
-    this.items=this.items.filter(a=>!caught.items.includes(a));
+    if(this.level.form!=='melody')this.items=this.items.filter(a=>!caught.items.includes(a));
+    if(this.level.form&&this.progress<this.level.quota){
+      if(this.level.form==='gate'&&!this.items.length)this.populate();
+      else moveFormation(this,0);
+    }
     this.emit({type:'capture',path:loop,center,items:caught.items,points:earned,units:caught.units,
-      chain:this.chain,mirrored:this.mirrored&&this.stage===1,moon:this.moon,stage:this.stage});
+      chain:this.chain,mirrored:Boolean(this.level.mirror),moon:this.moon,stage:this.stage,
+      finale:this.level.finale,note:caught.note,measure:this.level.measure});
     if(this.unlocked) {
       this.items=[];this.release(false);
       this.emit({type:'unlock',moon:this.moon});
@@ -267,7 +285,7 @@ export class Journey {
       this.score+=bonus;
       this.phase='passing';this.phaseTime=0;this.release(false);
       this.emit({type:'pass',bonus});
-    } else if(!this.eclipse&&!this.moon) {
+    } else if(!this.level.form&&!this.eclipse&&!this.moon) {
       for(let i=0;i<n;i++) this.spawn('koi');
     }
   }

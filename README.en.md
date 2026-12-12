@@ -2,15 +2,15 @@
 
 [简体中文](README.md) · English
 
-[![Source 0.1.0](https://img.shields.io/badge/source-0.1.0-813622)](package.json)
+[![Source 0.2.0](https://img.shields.io/badge/source-0.2.0-813622)](package.json)
 [![Code Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-235955)](LICENSES/Apache-2.0.txt)
 [![Art and docs CC BY 4.0](https://img.shields.io/badge/art%20%26%20docs-CC%20BY%204.0-9A531F)](LICENSES/CC-BY-4.0.txt)
 
 ![An ink dragon descends past a red sun to meet a koi leaping above the clouds](game/scroll.webp)
 
-Drag to draw a dragon. Bring its head back across its body to catch the koi inside the loop. In **逐日三卷** your strokes fly back to the sun as golden dragons. In **追月三卷** you light lanterns and draw with a second dragon reflected in the lake.
+Drag to draw a dragon. Bring its head back across its body to catch the koi inside the loop. Choose **逐日十二卷** to guide koi through the gates and chase the rays of the sun. Choose **追月十二卷** to light lanterns, play bronze bells and draw with a second dragon reflected in the lake.
 
-Ink Dragon is a single-player web game with a Simplified Chinese interface. Choose either three-chapter journey. Each chapter starts its timer on the first stroke. The current source version is [0.1.0](package.json).
+Ink Dragon is a single-player web game with a Simplified Chinese interface. Each journey has twelve chapters. The timer starts on your first stroke in each chapter. The current source version is [0.2.0](package.json).
 
 ## Play locally
 
@@ -22,9 +22,11 @@ cd InkDragon
 npm start
 ```
 
-Open [the game](http://127.0.0.1:8080/) in a modern browser with Canvas 2D, Pointer Events and Web Audio. Choose **逐日三卷** or **追月三卷**. If port 8080 is busy, run `node tools/serve.js 0` and use the address printed in the terminal.
+Open [the game](http://127.0.0.1:8080/) in a modern browser with Canvas 2D, Pointer Events and Web Audio. Choose **逐日十二卷** or **追月十二卷**. If port 8080 is busy, run `node tools/serve.js 0` and use the address printed in the terminal.
 
-For your first stroke in **逐日三卷**, follow the dotted circle around both koi in the middle. A single koi earns 100 points. Catch both together for 400. A golden dragon retraces a successful loop.
+For your first stroke in **逐日十二卷**, follow the dotted circle around both koi in the middle. A single koi earns 100 points. Catch both together for 400. A golden dragon retraces a successful loop.
+
+The diamonds below the timer mark your chapter. When time runs out, **重试本卷** restores the score, catches, best combo and strokes you had at the start of that chapter. You keep any seals you earned. Choose **从头开始** to start the journey over.
 
 ## Chasing the sun
 
@@ -32,6 +34,15 @@ For your first stroke in **逐日三卷**, follow the dotted circle around both 
 | --- | --- | --- |
 | 游鳞 · Shoal | 30 s | Catch 9 koi. Group catches and quick successive loops increase your score. |
 | 惊澜 · Rapids | 32 s | Catch 13 koi. Enclosing a black vortex costs 3 seconds and cancels the catch. |
+| 连枝 · Bound Together | 32 s | Enclose both koi at the ends of a golden thread. Catch five pairs. |
+| 流霞 · Sunset | 34 s | Catch eight koi one at a time, alternating red and gold. Start with red. |
+| 护莲 · Lotus Pond | 35 s | Catch six koi without enclosing the lotus blossoms they circle. |
+| 回风 · Whirlwind | 36 s | Follow each arrow clockwise or counterclockwise to catch six koi. |
+| 跃门 · Dragon Gates | 42 s | Close the loop as a golden koi lights up under its gate. Catch two waves of four. |
+| 织锦 · Brocade | 34 s | Catch four trios. Enclose the red, gold and silver koi on each thread together. |
+| 拾阳 · Rays | 39 s | Follow the path to light nine rays of sunshine, one per loop. |
+| 扶摇 · Updraft | 38 s | Follow each arrow and enclose both ends of a thread. Catch five pairs. |
+| 龙庭 · Dragon Court | 44 s | Follow the arrows and catch nine koi one at a time, cycling through red, gold and silver. |
 | 逐日 · Eclipse | 25 s | Catch 3 golden koi to clear the vortices. Close a loop around the outer edge of the sun. |
 
 ## Chasing the moon
@@ -40,18 +51,31 @@ For your first stroke in **逐日三卷**, follow the dotted circle around both 
 | --- | --- | --- |
 | 点灯 · Lanterns | 32 s | Enclose a lantern and the red koi swimming around it in the same loop. Light all five lanterns. |
 | 镜湖 · Mirror Lake | 34 s | The reflected dragon mirrors your stroke. Catch all six pairs of koi by drawing on either side of the lake. |
+| 北斗 · Big Dipper | 32 s | Light seven stars in order, from the bowl to the handle. |
+| 流萤 · Fireflies | 35 s | Enclose a lantern and both of its silver koi together. Release five lanterns. |
+| 潮生 · Rising Tide | 38 s | Collect eight pearls while the shells are open, before the golden arcs fade. |
+| 对影 · Twin Reflections | 39 s | Catch six mirrored pairs. Leave the lotus blossoms on both banks untouched. |
+| 弦歌 · Five Bells | 48 s | Read the score from left to right. Circle one bell per note to play all twelve notes. |
+| 河汉 · Milky Way | 36 s | Trace the constellation in order. A loop on either side lights a pair of stars. Light six pairs. |
+| 渔火 · Fishing Lights | 35 s | Circle a lantern and its red koi on either bank to send up two lanterns. Release four pairs. |
+| 晦明 · Light and Shade | 38 s | Catch six pairs, one per loop. Alternate silver and gold, starting with silver. |
+| 潮镜 · Tidal Mirror | 40 s | Collect six mirrored pairs of pearls as the shells open. Avoid vortices on both sides. |
 | 衔月 · Moon Bearer | 35 s | Circle the five glowing pearls on the moving dragon in order, one per loop. Once the moon splits, draw around the outside of either half. |
 
-Catch two pairs together for 1,280 points. One pair earns 320. A vortex on either side cancels the catch, breaks your combo and costs three seconds.
+In Mirror Lake, catch two pairs together for 1,280 points. One pair earns 320. A vortex on either side cancels the catch, breaks your combo and costs three seconds.
 
 ## Practice and seals
 
-Open **印谱研习** and pick any of the six chapters to practice without a timer. Vortices still break combos. Only timed journeys update records and unlock seals.
+Open **印谱研习**, select a journey and pick any of the 24 chapters to practice without a timer. Vortices still break combos. Only timed journeys update records and unlock the sixteen seals.
 
 | Journey | Seals |
 | --- | --- |
 | Sun | **丰收** Catch at least three in one loop. **行云** Reach a six-hit combo. **澄波** Clear Rapids without a vortex penalty. **破晓** Complete the journey. |
-| Moon | **流灯** Light all five lanterns within 20 seconds. **重影** Catch two or more pairs at once. **清辉** Clear Moon Bearer without a vortex penalty. **望舒** Complete the journey. |
+| Sun | **并蒂** Clear Bound Together. **惜花** Clear Lotus Pond cleanly. **登门** Clear Dragon Gates. **乘风** Clear Updraft cleanly. |
+| Moon | **流灯** Light all five lanterns within 20 seconds. **重影** Catch two or more pairs at once in Mirror Lake. **清辉** Clear Moon Bearer without a vortex penalty. **望舒** Complete the journey. |
+| Moon | **星罗** Clear Big Dipper. **知音** Play Five Bells without a wrong note. **两岸** Clear Fishing Lights. **静澜** Clear Tidal Mirror cleanly. |
+
+For a clean chapter, avoid all vortices and score on every loop that encloses a target. Empty loops are fine. In Five Bells, a wrong note leaves the score at the same note so you can try again.
 
 ## Controls and keepsakes
 
@@ -70,6 +94,7 @@ Serve the contents of [game](game/) together at the root of a static site. Load 
 | Task | Entry point |
 | --- | --- |
 | Change loop detection, timing or scoring | [Rules](game/rules.js) · [Moon objectives](game/moon.js) · [Scores and seals](game/records.js) |
+| Change the chapter order and challenges | [Chapters](game/chapters.js) · [Formations and catches](game/formations.js) · [Gates, stars and bells](game/ornaments.js) |
 | Work on input, menus or artwork | [Interaction](game/main.js) · [Scene](game/scene.js) · [Dragon](game/dragon.js) · [Fish and ink](game/ink.js) |
 | Change night scenes, sound or keepsakes | [Moonlit scenes](game/moonlight.js) · [Sound](game/music.js) · [Keepsake](game/scroll.js) · [Host integration](game/host.js) |
 | Check changes | Run `npm test` at the repository root and play through the relevant steps in [Contributing](CONTRIBUTING.md). |

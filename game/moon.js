@@ -1,10 +1,7 @@
+export {moonChapters} from './chapters.js';
+
 const {PI,sin,cos}=Math;
 const turn=2*PI;
-export const moonChapters=[
-  {title:'点灯',index:'壹',quota:5,seconds:32,length:1.64,goal:'灯火',hint:'把灯和绕着它游的红鲤圈在一起'},
-  {title:'镜湖',index:'贰',quota:6,seconds:34,length:1.68,goal:'双鲤',hint:'圈一侧，收一对。两边都要避开墨涡'},
-  {title:'衔月',index:'叁',quota:5,seconds:35,length:1.7,goal:'月珠',hint:'依次圈住发光的月珠，避开龙嘴前的墨涡'}
-];
 
 export const reflected=(p,width)=>({x:width-p.x,y:p.y});
 export const mirrorPath=(path,width)=>path.map(p=>reflected(p,width));

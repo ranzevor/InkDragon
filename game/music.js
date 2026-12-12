@@ -66,12 +66,18 @@ export class Music {
     if(!this.on||!this.ctx)return;
     switch(e.type) {
       case 'stage':
-        this.beat=e.stage===1?8:0;this.next=this.ctx.currentTime+.89;
+        this.beat=e.stage*8;this.next=this.ctx.currentTime+.89;
         this.wind();this.tone(114,0,.195,1.5,.48);
         (e.moon?[12,9,7,5]:[2,5,7]).forEach((n,i)=>this.pluck(n,i*.095,.115));break;
       case 'down':this.wind(.26,.092,1000);break;
       case 'capture':{
-        if(e.moon&&e.stage===2){
+        if(e.note!=null){
+          const pitch=7+e.note;
+          this.pluck(pitch,0,.16,2.5);
+          this.tone(notes[pitch]*2,.03,.1,1.3,1);
+          break;
+        }
+        if(e.moon&&e.finale){
           const note=8+e.items[0].id;
           this.pluck(note);this.pluck(note+3,.12,.09,2.2);
           this.tone(notes[note]*2,.05,.06,1.6);break;
@@ -94,16 +100,16 @@ export class Music {
       case 'lost':this.pluck(3,0);this.pluck(0,.14);this.wind(.88,.22,180);break;
     }
   }
-  tick(stage,moon=false) {
-    if(!this.on||!this.ctx||this.ctx.state!=='running')return;
+  tick(level,moon=false) {
+    if(!this.on||!this.ctx||this.ctx.state!=='running'||level.form==='melody')return;
     const now=this.ctx.currentTime;
     if(now>=this.next){
       const melody=moon?moonPhrase:phrase;
       const n=melody[this.beat++%melody.length];
       if(n!==null)this.pluck(n,0,.057,2.3);
       if(this.beat%8===1)this.tone(notes[n||0]/2,0,.086,4.25);
-      if(stage===2&&this.beat%2)this.tone(97,0,.11,.66,.43);
-      this.next=now+(moon?[.54,.42,.31]:[.58,.44,.33])[stage];
+      if(level.finale&&this.beat%2)this.tone(97,0,.11,.66,.43);
+      this.next=now+level.beat;
     }
   }
 }

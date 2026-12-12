@@ -1,5 +1,6 @@
-import {Journey,clamp,chapters} from './rules.js';
-import {moonChapters} from './moon.js';
+import {Journey,clamp} from './rules.js';
+import {chapters,moonChapters} from './chapters.js';
+import {formationHint} from './formations.js';
 import {Collection,routeOf,seals} from './records.js';
 import {paintButton} from './ink.js';
 import {Scene,drawDemo} from './scene.js';
@@ -79,7 +80,7 @@ function updateSky(){
   const playing=mode==='playing';
   screen.classList.toggle('night',playing&&game.night);
   screen.classList.toggle('moonlit',playing&&game.moon);
-  screen.dataset.chapter=playing?game.stage:'';
+  screen.dataset.scene=playing?(game.level.form??(game.level.finale?'finale':String(game.stage))):'';
   $('sky').style.opacity=playing&&game.stage===1&&!game.moon?'.32':'';
 }
 function resize(){
@@ -99,9 +100,19 @@ function say(str,seconds=2.6) {
 }
 function objective() {
   if(game.unlocked)return game.moon?'圈住任一半月，让双龙合璧':'绕日轮外沿画一整圈';
-  if(game.moon)return game.level.hint;
-  return [coarse?'用手指绕鱼画圈，让龙首碰回龙身':'按住拖动，绕鱼画圈，让龙首碰回龙身',
-    '圈住锦鲤，避开旋转的墨涡','圈住三尾金鲤，唤醒日轮'][game.stage];
+  if(game.level.form)return formationHint(game);
+  if(coarse&&!game.moon&&!game.stage)return '用手指绕鱼画圈，让龙首碰回龙身';
+  return game.level.hint;
+}
+function chapterMarks(){
+  const row=$('folio');
+  row.setAttribute('aria-label','第 '+(game.stage+1)+' 卷，共 '+game.levels.length+' 卷');
+  row.replaceChildren(...game.levels.map((level,i)=>{
+    const mark=document.createElement('i');
+    if(i===game.stage)mark.className='current';
+    else if(i<game.stage&&!game.practice)mark.className='passed';
+    return mark;
+  }));
 }
 function onGame(e) {
   scene.effect(e,game);
@@ -116,13 +127,14 @@ function onGame(e) {
   }
   switch(e.type) {
     case 'stage':
-      updateSky();
+      updateSky();chapterMarks();
       $('hud').hidden=false;$('freeze').hidden=false;
       say(objective(),3.3);
       lastTick=0;
       break;
     case 'capture':
       if(!game.moon&&game.stage===0&&game.history.length===1)say('一圈多鲤有加分，松开可重新落笔',2.6);
+      if(game.level.form)hintUntil=0;
       break;
     case 'unlock':cancelInput();say(objective(),99);break;
     case 'penalty':say(game.practice?'墨涡入圈，连击中断':'墨涡入圈，损失 3 秒',1.55);break;
@@ -138,7 +150,7 @@ function hud() {
   put('chain',g.chain>=2?'连击 × '+g.chain:'');
   put('chapter',g.level.title);
   const count=Math.min(g.progress,g.level.quota)+' / '+g.level.quota;
-  put('target',g.unlocked?(g.moon?'合璧':'围日'):(g.level.goal??(g.eclipse?'金鲤':'收鲤'))+' '+count);
+  put('target',g.unlocked?(g.moon?'合璧':'围日'):g.level.goal+' '+count);
   $('stamp-toast').hidden=g.runTime>=stampUntil;
   $('timer').querySelector('b').style.width=100*(g.practice?Math.min(1,g.progress/g.level.quota):g.remaining/g.level.seconds)+'%';
   const sec=Math.ceil(g.remaining);
@@ -147,7 +159,7 @@ function hud() {
   if(!g.practice&&sec!==lastTick&&sec<=5){sound.tone(392,0,.08,.29);lastTick=sec}
   let help=g.runTime<hintUntil?hint:'';
   if(g.drawing&&g.trail.length>1&&g.trail.at(-1).s-g.trail[0].s>g.maxLength*.97)help='已到龙尾，缩小圈再试';
-  else if(!help&&(g.moon||g.unlocked))help=objective();
+  else if(!help&&(g.level.form||g.moon||g.unlocked))help=objective();
   else if(!help&&!g.drawing&&g.stage===0&&g.progress===0)help='围着鱼画一圈，首尾相交';
   else if(!help&&g.stage===1&&g.progress===0)help=g.practice?'圈住红鲤，避开墨涡':'圈进黑色墨涡会损失 3 秒';
   else if(!help&&g.eclipse&&!g.unlocked)help='圈住金鲤，避开墨涡';
@@ -156,15 +168,21 @@ function hud() {
 function finish(won) {
   const record=collection.finish(game);
   const route=game.moon?'追月':'逐日';
-  put('outcome-top',route+' · '+(game.practice?game.level.title:won?'三卷完':'卷'+game.level.index+' '+game.level.title));
+  put('outcome-top',route+' · '+(game.practice?game.level.title:won?'十二卷完':'卷'+game.level.index+' '+game.level.title));
   put('outcome',game.practice?'研习有成':won?(game.moon?'双龙合璧':'日出云开'):(game.moon?'月隐云深':'墨尽日隐'));
   put('points',game.score.toLocaleString('zh-CN'));$('record').hidden=!record;
-  put('total',String(game.count));put('max-combo',String(game.bestChain));put('max-loop',String(game.bestLoop));
+  put('total-label',game.practice?game.level.goal:'收鲤');
+  put('total',String(game.practice?game.progress:game.count));
+  put('max-combo',String(game.bestChain));
+  put('loop-label',game.practice?'失误':'一圈最多');
+  put('max-loop',String(game.practice?game.misses+game.snared:game.bestLoop));
   $('print').hidden=!game.bestStroke||game.practice;
   $('choose-stage').hidden=!game.practice;
+  $('from-start').hidden=game.practice||won||game.stage===0;
   $('earned').hidden=!collection.fresh.length;
-  put('earned','新印  '+collection.fresh.join(' · '));
-  put('again-label',game.practice?'再练一遍':'再游一局');
+  const fresh=collection.fresh;
+  put('earned','新印  '+(fresh.length>3?fresh.slice(0,2).join(' · ')+' 等 '+fresh.length+' 枚':fresh.join(' · ')));
+  put('again-label',game.practice?'再练一遍':won?'再游一局':'重试本卷');
   setMode('end');
   $('again').focus({preventScroll:true});
 }
@@ -187,6 +205,13 @@ function launch(route='sun',stage=null) {
     board.focus({preventScroll:true});
   });
 }
+function retry(){
+  sound.unlock();
+  transition(()=>{
+    stampUntil=0;game.retry();setMode('playing');hud();
+    board.focus({preventScroll:true});
+  });
+}
 function goHome(){
   if(dialog.open)dialog.close();
   sound.hold(false);
@@ -199,10 +224,10 @@ function showDialog(showGuide=false) {
   if(inRun)sound.hold(true);
   put('modal-title',guide?'玩法说明':'暂歇片刻');
   $('pause-tip').hidden=guide;
-  if(!guide)put('pause-tip',game.level.title+' · '+objective());
+  if(!guide)put('pause-tip','卷'+game.level.index+' · '+game.level.title+'　'+objective());
   $('instructions').hidden=!guide;
   $('pause-actions').hidden=guide;
-  put('proceed-label',inRun?(guide?'我知道了':'继续游戏'):'逐日三卷');
+  put('proceed-label',inRun?(guide?'我知道了':'继续游戏'):'逐日十二卷');
   $('guide-moon').hidden=inRun;
   put('restart',game.practice?'重练本卷':'重新开始');
   if(!dialog.open)dialog.showModal();
@@ -306,7 +331,7 @@ function tick(ms) {
   }
   if(mode==='playing'&&!lock) {
     advancePlay(ms);
-    if(game.canDraw)sound.tick(game.stage,game.moon);
+    if(game.canDraw)sound.tick(game.level,game.moon);
     hud();
   }else accumulator=0;
   if(mode==='playing'||ms-lastRender>=(reduced?160:32)){
@@ -316,40 +341,46 @@ function tick(ms) {
 }
 function openLedger(){
   if(lock)return;
-  const volumes=$('volumes');
-  volumes.replaceChildren();
-  for(const [route,title,levels] of [['sun','逐日',chapters],['moon','追月',moonChapters]]){
-    const section=document.createElement('section');
-    section.className='volume '+route;
-    const heading=document.createElement('h3');
-    const score=document.createElement('span');
-    heading.textContent=title;
-    score.textContent='最高得分  '+collection.scores[route].toLocaleString('zh-CN');
-    heading.append(score);
-    const stages=document.createElement('div');
-    stages.className='study';
-    levels.forEach((item,i)=>{
-      const button=document.createElement('button');
-      button.textContent=item.index+' · '+item.title;
-      button.setAttribute('aria-label','研习'+item.title);
-      button.onclick=()=>launch(route,i);
-      stages.append(button);
-    });
-    const stamps=document.createElement('div');
-    stamps.className='stamps';
-    for(const seal of seals[route]){
-      const label=document.createElement('div');
-      const mark=document.createElement('b');
-      mark.textContent=seal.name;
-      const has=collection.stamps.has(seal.name);
-      mark.classList.toggle('collected',has);
-      mark.setAttribute('aria-label',seal.name+(has?'，已获得':'，未获得'));
-      label.append(mark,seal.goal);
-      stamps.append(label);
-    }
-    section.append(heading,stages,stamps);volumes.append(section);
-  }
+  showVolume(routeOf(game));
   $('ledger').showModal();$('ledger').scrollTop=0;
+}
+function showVolume(route){
+  const levels=route==='moon'?moonChapters:chapters;
+  for(const id of ['sun','moon'])$('study-'+id).setAttribute('aria-pressed',String(id===route));
+  const section=document.createElement('section');
+  section.className='volume '+route;
+  const heading=document.createElement('h3');
+  const score=document.createElement('span');
+  const owned=seals[route].filter(s=>collection.stamps.has(s.name)).length;
+  heading.textContent='集印 '+owned+' / '+seals[route].length;
+  score.textContent='最高得分  '+collection.scores[route].toLocaleString('zh-CN');
+  heading.append(score);
+  const stages=document.createElement('div');
+  stages.className='study';
+  levels.forEach((item,i)=>{
+    const button=document.createElement('button');
+    const index=document.createElement('span');
+    index.textContent=item.index;
+    button.append(index,item.title);
+    button.title=item.hint;
+    button.setAttribute('aria-label','研习'+item.title);
+    button.onclick=()=>launch(route,i);
+    stages.append(button);
+  });
+  const stamps=document.createElement('div');
+  stamps.className='stamps';
+  for(const seal of seals[route]){
+    const label=document.createElement('div');
+    const mark=document.createElement('b');
+    mark.textContent=seal.name;
+    const has=collection.stamps.has(seal.name);
+    mark.classList.toggle('collected',has);
+    mark.setAttribute('aria-label',seal.name+(has?'，已获得':'，未获得'));
+    label.append(mark,seal.goal);
+    stamps.append(label);
+  }
+  section.append(stages,heading,stamps);
+  $('volumes').replaceChildren(section);
 }
 function showPaper(){
   paintScroll($('painting'),game,$('dragon'),$('landscape'),document.querySelector('h1 img'),selectedSeal);
@@ -359,7 +390,9 @@ function showPaper(){
 for(const b of document.querySelectorAll('.brush'))paintButton(b);
 $('start').onclick=()=>launch();
 for(const name of ['chase','guide-moon'])$(name).onclick=()=>launch('moon');
-for(const name of ['again','restart'])$(name).onclick=()=>launch(routeOf(game),game.practice?game.stage:null);
+for(const name of ['from-start','restart'])$(name).onclick=()=>launch(routeOf(game),game.practice?game.stage:null);
+$('again').onclick=()=>game.practice||game.won?launch(routeOf(game),game.practice?game.stage:null):retry();
+for(const route of ['sun','moon'])$('study-'+route).onclick=()=>showVolume(route);
 for(const name of ['book-open','choose-stage','earned'])$(name).onclick=openLedger;
 $('ledger-close').onclick=()=>$('ledger').close();
 for(const name of ['guide','review'])$(name).onclick=()=>showDialog(true);

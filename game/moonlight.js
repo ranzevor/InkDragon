@@ -26,7 +26,7 @@ function moon(c,p,r,light=1) {
   c.restore();
 }
 
-function lamp(c,p,t,scale,lit) {
+export function lamp(c,p,t,scale,lit) {
   c.save();c.translate(p.x,p.y);c.scale(scale,scale);
   c.rotate(.093*sin(t*1.75+p.seed));
   halo(c,0,0,lit?79:56,lit?'#ffad27ba':'#ffa44a48','#ed521500');
@@ -88,15 +88,15 @@ function lake(scene,p,t) {
 }
 
 export function moonTarget(g){
-  if(g.stage===2)return g.center;
-  return {x:g.w*(g.stage===0?.722:.5),y:g.h*.178};
+  if(g.level.finale)return g.center;
+  return {x:g.w*.745,y:g.h*(g.w>g.h?.145:.16)};
 }
 
 export function moonSky(scene,g) {
   const {w,h,c}=scene,t=scene.reduced?0:scene.t;
   const p=moonTarget(g);
   if(g.phase!=='dawn'){
-    if(g.stage<2)moon(c,p,g.unit*(g.stage===0?.068:.055),g.stage===0?.73:1);
+    if(!g.level.finale)moon(c,p,g.unit*(g.stage===0?.068:.055),g.stage===0?.73:.54+.46*g.progress/g.level.quota);
     else if(!g.unlocked) {
       moon(c,p,g.unit*.116,.09+.175*g.progress);
       for(let i=0;i<5;i++){
@@ -108,7 +108,7 @@ export function moonSky(scene,g) {
     }
   }
   motes(c,w,h,t,scene.dust,false,true,scene.reduced);
-  if(g.stage===0||g.phase==='dawn')lanternSky(scene,g,t);
+  if(g.stage===0||g.level.group?.includes('lamp')||g.phase==='dawn')lanternSky(scene,g,t);
   lake(scene,p,t);
   if(g.mirrored&&g.phase!=='dawn'){
     c.save();
@@ -141,7 +141,7 @@ function pearl(c,item,t,active) {
 export function moonObjects(scene,g) {
   const {c,t,w}=scene;
   if(g.phase==='dawn')return;
-  if(g.stage===2){
+  if(g.level.finale){
     if(g.unlocked){
       halves(g).forEach((p,i)=>{
         c.save();c.translate(p.x,p.y);c.scale(i?1:-1,1);
