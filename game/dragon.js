@@ -108,7 +108,17 @@ function head(c,img,p,angle,t,scale,light,jade) {
   c.restore();
 }
 
-export function dragon(c,img,path,t,{scale=1,light=false,jade=false,ghost=false,angle=0}={}) {
+export const skins=[
+  {name:'玄墨',need:0},
+  {name:'朱霞',need:2,colors:['#ffce73','#841d22','#e44724','#ffe494'],tails:3},
+  {name:'青瓷',need:6,colors:['#dffff8','#073e47','#2ea9a2','#dcfff9'],tails:4},
+  {name:'鎏金',need:10,colors:['#fff3aa','#803b0d','#e49629','#fffbce'],tails:5},
+  {name:'紫霄',need:16,colors:['#ffdefc','#2a194f','#8856bc','#ffe1ff'],tails:6}
+];
+
+export function dragon(c,img,path,t,{scale=1,light=false,jade=false,ghost=false,angle=0,skin=0}={}) {
+  const paint=skins[skin]??skins[0];
+  const colors=paint.colors;
   const len=path.length;
   if(!len) return;
   c.save();
@@ -118,10 +128,16 @@ export function dragon(c,img,path,t,{scale=1,light=false,jade=false,ghost=false,
     const q=pts[Math.max(0,len-4)];
     angle=Math.atan2(last.y-q.y,last.x-q.x);
     if(!ghost) mane(c,pts,t,scale,light);
-    band(c,pts,-1.15,1.15,jade?'#bcfffacd':light?'#ffbf44b3':'#261e1885',1.2*scale);
-    band(c,pts,-1,1,jade?'#00777c':light?'#cd7219':'#111820',.72*scale);
-    band(c,pts,-.88,.47,jade?'#40c9c5':light?'#ffbc42':'#293038');
-    band(c,pts,-.64,-.28,jade?'#ccfff7':light?'#ffdb7c':'#43474a');
+    band(c,pts,-1.15,1.15,colors?.[0]??(jade?'#bcfffacd':light?'#ffbf44b3':'#261e1885'),1.2*scale);
+    band(c,pts,-1,1,colors?.[1]??(jade?'#00777c':light?'#cd7219':'#111820'),.72*scale);
+    band(c,pts,-.88,.47,colors?.[2]??(jade?'#40c9c5':light?'#ffbc42':'#293038'));
+    band(c,pts,-.64,-.28,colors?.[3]??(jade?'#ccfff7':light?'#ffdb7c':'#43474a'));
+    if(colors){
+      for(let i=5;i<len-5;i+=13){
+        const p=pts[i],r=(2+1.5*cos(i+t*4))*scale;
+        disc(c,p.x+p.nx*p.r*1.4,p.y+p.ny*p.r*1.4,r,colors[0]);
+      }
+    }
     band(c,pts,-.99,-.89,light?'#fff7b8':'#d6a458',.3*scale);
     band(c,pts,.8,.87,'#f8c66ab0');
     if(!ghost) scales(c,pts,scale,light);
@@ -130,9 +146,10 @@ export function dragon(c,img,path,t,{scale=1,light=false,jade=false,ghost=false,
       const p=pts[1];
       c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(-p.nx,p.ny));
       c.scale(scale,scale);
-      for(let i=-2;i<=2;i++){
+      const tails=paint.tails??2;
+      for(let i=-tails;i<=tails;i++){
         const v=sin(t*4+i*.8)*7;
-        c.fillStyle=i%2?'#c69346':light?'#ffdc80':'#252329';
+        c.fillStyle=colors?colors[i%2?3:2]:i%2?'#c69346':light?'#ffdc80':'#252329';
         c.beginPath();c.moveTo(15,0);
         c.quadraticCurveTo(-12,i*9,-46+Math.abs(i)*8,v+6*i);
         c.quadraticCurveTo(-20,i*2,15,0);c.fill();

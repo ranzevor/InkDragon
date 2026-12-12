@@ -1,3 +1,4 @@
+import {challengeRound} from './challenge.js';
 import {TAU,clamp} from './rules.js';
 import {rng,disc,line,halo,flare,motes,guideRing,koi,whirl} from './ink.js';
 import {dragon,welcomeDragon,flight} from './dragon.js';
@@ -342,7 +343,7 @@ export class Scene {
     this.traces(g);
     if(g.drawing){
       if(g.mirrored)dragon(c,this.img,mirrorPath(g.trail,w),t,{light:true,jade:true,scale:.87});
-      dragon(c,this.img,g.trail,t,{light:g.night,scale:.96});
+      dragon(c,this.img,g.trail,t,{light:g.night,scale:.96,skin:g.skin});
     }
     if(this.keys&&!g.drawing&&g.canDraw) {
       if(g.mirrored)disc(c,reflected(this.keys,w).x,this.keys.y,7,'#8afff4');
@@ -359,8 +360,11 @@ export class Scene {
       const msg=g.phase==='lost'?'时辰已尽':g.level.title+' · 卷成';
       text(c,msg,g.center,55,g.night?'#fff3cb':'#282321',g.night);
       if(g.phase==='passing'){
-        text(c,g.practice?'研习完成':'余时加分  +'+Math.ceil(g.remaining)*20,{x:w/2,y:h*.495+70},27,g.night?'#abf5f5':'#a32815',g.night);
-        if(!g.practice)text(c,'下一卷 · '+g.levels[g.stage+1].title,{x:w/2,y:h*.495-78},27,g.night?'#c5ecec':'#674832',g.night);
+        text(c,g.practice?'研习完成':'卷成加分  +'+g.passBonus,{x:w/2,y:h*.495+70},27,g.night?'#abf5f5':'#a32815',g.night);
+        if(!g.practice&&g.challenge!=='daily'){
+          const next=g.challenge?challengeRound(g.challenge,g.day,g.round+1).level:g.levels[g.stage+1];
+          text(c,'下一卷 · '+next.title,{x:w/2,y:h*.495-78},27,g.night?'#c5ecec':'#674832',g.night);
+        }
       }
       c.restore();
     }

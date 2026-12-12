@@ -9,7 +9,7 @@ const assets = new Map([
   ['index.html', 'text/html'], ['style.css', 'text/css'], ['seal.svg', 'image/svg+xml'],
   ...['scroll', 'valley', 'crown', 'title'].map(file => [file + '.webp', 'image/webp']),
   ...['main', 'rules', 'dragon', 'scene', 'ink', 'music', 'scroll', 'moon', 'moonlight', 'records', 'host',
-    'chapters', 'formations', 'ornaments']
+    'chapters', 'formations', 'ornaments', 'challenge', 'gallery', 'online', 'pavilion']
     .map(file => [file + '.js', 'text/javascript'])
 ]);
 

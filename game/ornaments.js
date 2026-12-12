@@ -145,7 +145,7 @@ function musicLine(c,g) {
   const y=g.h*.246;
   const x=i=>g.center.x+step*(i-5.5+(Math.floor(i/4)-1)*.4);
   line(c,[{x:x(0),y},{x:x(11),y}],'#caa964',2);
-  for(const [i,n] of scoreNotes.entries()){
+  for(const [i,n] of (g.level.notes??scoreNotes).entries()){
     const lit=i===g.progress;
     const r=(lit?.48:.405)*step;
     disc(c,x(i),y,r,lit?'#ffe6a2':i<g.progress?'#28726e':'#102c44');

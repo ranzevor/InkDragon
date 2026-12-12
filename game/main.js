@@ -7,13 +7,17 @@ import {Scene,drawDemo} from './scene.js';
 import {Music} from './music.js';
 import {paintScroll,saveScroll} from './scroll.js';
 import {connectHost} from './host.js';
+import {challengeTitle} from './challenge.js';
+import {Gallery} from './gallery.js';
+import {pavilion} from './pavilion.js';
 
 const $=id=>document.getElementById(id);
 const screen=$('screen'),board=$('world'),dialog=$('modal'),sound=new Music();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scene=new Scene(board,$('dragon'),reduced,$('landscape'));
 const game=new Journey(1200,740,onGame);
-const collection=new Collection();
+const collection=new Collection(),gallery=new Gallery();
+let currentCard=null,printCard=null,replayFrame=0;
 const downKeys=new Set();
 let mode='home',guide=false,lock=false,pointer=null,keyboardDrawing=false;
 let lastTick=0,elapsed=0,clock=0,playClock=0,accumulator=0,hintUntil=0,hint='',lastRender=0;
@@ -60,15 +64,18 @@ function cancelInput(){
   if(id!==null&&board.hasPointerCapture(id))board.releasePointerCapture(id);
   keyboardDrawing=false;downKeys.clear();game.release(false);
 }
+function bestLabel(){
+  const {sun,moon}=collection.scores;
+  $('best').hidden=!(sun||moon);
+  put('best',[sun?'逐日 '+sun.toLocaleString('zh-CN'):'',moon?'追月 '+moon.toLocaleString('zh-CN'):''].filter(Boolean).join('  ·  '));
+}
 function setMode(next) {
   mode=next;screen.dataset.mode=next;
   $('home').hidden=mode!=='home';
   $('result').hidden=mode!=='end';
   $('hud').hidden=mode!=='playing';
   $('freeze').hidden=mode!=='playing';
-  const {sun,moon}=collection.scores;
-  $('best').hidden=!(sun||moon);
-  put('best',[sun?'逐日 '+sun.toLocaleString('zh-CN'):'',moon?'追月 '+moon.toLocaleString('zh-CN'):''].filter(Boolean).join('  ·  '));
+  bestLabel();
   updateSky();
   if(mode!=='playing') {
     cancelInput();scene.clear();$('sky').style.opacity='';put('announce','');
@@ -106,6 +113,12 @@ function objective() {
 }
 function chapterMarks(){
   const row=$('folio');
+  row.classList.toggle('trial',!!game.challenge);
+  if(game.challenge){
+    const str=(game.challenge==='daily'?'今日':'第 '+(game.round+1)+' 卷')+' · '+game.roundInfo.vow.name;
+    row.textContent=str;row.setAttribute('aria-label',str);
+    return;
+  }
   row.setAttribute('aria-label','第 '+(game.stage+1)+' 卷，共 '+game.levels.length+' 卷');
   row.replaceChildren(...game.levels.map((level,i)=>{
     const mark=document.createElement('i');
@@ -164,25 +177,40 @@ function hud() {
   else if(!help&&g.stage===1&&g.progress===0)help=g.practice?'圈住红鲤，避开墨涡':'圈进黑色墨涡会损失 3 秒';
   else if(!help&&g.eclipse&&!g.unlocked)help='圈住金鲤，避开墨涡';
   put('hint',help);
+  $('vow').hidden=!g.challenge||g.phase!=='ready';
+  if(!$('vow').hidden)put('vow',g.roundInfo.vow.hint);
 }
 function finish(won) {
   const record=collection.finish(game);
   const route=game.moon?'追月':'逐日';
-  put('outcome-top',route+' · '+(game.practice?game.level.title:won?'十二卷完':'卷'+game.level.index+' '+game.level.title));
-  put('outcome',game.practice?'研习有成':won?(game.moon?'双龙合璧':'日出云开'):(game.moon?'月隐云深':'墨尽日隐'));
+  currentCard=gallery.add(game);
+  hall.result();
+  $('board-open').hidden=game.practice;
+  put('board-open',game.challenge?'试炼龙榜':'连击龙榜');
+  put('outcome-top',game.challenge?challengeTitle(game):
+    route+' · '+(game.practice?game.level.title:won?'十二卷完':'卷'+game.level.index+' '+game.level.title));
+  const title=game.practice?'研习有成':won?(game.moon?'双龙合璧':'日出云开'):(game.moon?'月隐云深':'墨尽日隐');
+  put('outcome',game.challenge?(won?'今日卷成':game.challenge==='daily'?'惜墨再试':'暂歇云间'):title);
   put('points',game.score.toLocaleString('zh-CN'));$('record').hidden=!record;
   put('total-label',game.practice?game.level.goal:'收鲤');
   put('total',String(game.practice?game.progress:game.count));
   put('max-combo',String(game.bestChain));
   put('loop-label',game.practice?'失误':'一圈最多');
   put('max-loop',String(game.practice?game.misses+game.snared:game.bestLoop));
-  $('print').hidden=!game.bestStroke||game.practice;
+  if(game.challenge){
+    const daily=game.challenge==='daily';
+    put('total-label',daily?game.level.goal:'已过卷数');
+    put('total',String(daily?game.progress:game.round));
+    put('loop-label',daily?'失误':'本卷进度');
+    put('max-loop',daily?String(game.misses+game.snared):game.progress+'/'+game.level.quota);
+  }
+  $('print').hidden=!currentCard;
   $('choose-stage').hidden=!game.practice;
-  $('from-start').hidden=game.practice||won||game.stage===0;
+  $('from-start').hidden=!!game.challenge||game.practice||won||game.stage===0;
   $('earned').hidden=!collection.fresh.length;
   const fresh=collection.fresh;
   put('earned','新印  '+(fresh.length>3?fresh.slice(0,2).join(' · ')+' 等 '+fresh.length+' 枚':fresh.join(' · ')));
-  put('again-label',game.practice?'再练一遍':won?'再游一局':'重试本卷');
+  put('again-label',game.challenge?'再次挑战':game.practice?'再练一遍':won?'再游一局':'重试本卷');
   setMode('end');
   $('again').focus({preventScroll:true});
 }
@@ -198,6 +226,7 @@ function launch(route='sun',stage=null) {
   if(lock)return;
   if(dialog.open)dialog.close();
   if($('ledger').open)$('ledger').close();
+  if($('pavilion').open)$('pavilion').close();
   sound.unlock();
   transition(()=>{
     collection.begin();stampUntil=0;
@@ -224,7 +253,8 @@ function showDialog(showGuide=false) {
   if(inRun)sound.hold(true);
   put('modal-title',guide?'玩法说明':'暂歇片刻');
   $('pause-tip').hidden=guide;
-  if(!guide)put('pause-tip','卷'+game.level.index+' · '+game.level.title+'　'+objective());
+  if(!guide)put('pause-tip',(game.challenge?challengeTitle(game):'卷'+game.level.index)+' · '+game.level.title+'　'+objective()+
+    (game.challenge?'　'+game.roundInfo.vow.hint:''));
   $('instructions').hidden=!guide;
   $('pause-actions').hidden=guide;
   put('proceed-label',inRun?(guide?'我知道了':'继续游戏'):'逐日十二卷');
@@ -270,7 +300,7 @@ for(const name of ['pointercancel','lostpointercapture'])board.addEventListener(
 board.addEventListener('contextmenu',e=>e.preventDefault());
 const moves=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyA','KeyD','KeyW','KeyS'];
 window.addEventListener('keydown',e=>{
-  if(e.altKey||e.metaKey||e.ctrlKey||dialog.open||$('album').open||$('ledger').open||lock)return;
+  if(e.altKey||e.metaKey||e.ctrlKey||dialog.open||$('album').open||$('ledger').open||$('pavilion').open||lock)return;
   if(mode==='playing')advancePlay(e.timeStamp);
   if(e.code==='KeyM'&&!e.repeat)toggleSound();
   if(e.code==='KeyF'&&!e.repeat)toggleScreen();
@@ -323,8 +353,10 @@ function advancePlay(ms){
 function tick(ms) {
   requestAnimationFrame(tick);
   if(document.hidden){clock=ms;return}
+  if($('pavilion').open)hall.checkDay();
   const dt=Math.min(.125,Math.max(0,(ms-clock)*.001));
   clock=ms;elapsed+=dt;
+  if($('album').open||$('pavilion').open)return;
   if(dialog.open){
     if(guide)drawDemo($('demo'),$('dragon'),elapsed);
     return;
@@ -382,46 +414,74 @@ function showVolume(route){
   section.append(stages,heading,stamps);
   $('volumes').replaceChildren(section);
 }
-function showPaper(){
-  paintScroll($('painting'),game,$('dragon'),$('landscape'),document.querySelector('h1 img'),selectedSeal);
+function showPaper(progress=1){
+  paintScroll($('painting'),printCard,$('dragon'),$('landscape'),document.querySelector('h1 img'),selectedSeal,progress);
   $('seal-print').hidden=!collection.stamps.size;
   put('seal-print',selectedSeal?'换印 · '+selectedSeal:'落印');
 }
 for(const b of document.querySelectorAll('.brush'))paintButton(b);
 $('start').onclick=()=>launch();
 for(const name of ['chase','guide-moon'])$(name).onclick=()=>launch('moon');
-for(const name of ['from-start','restart'])$(name).onclick=()=>launch(routeOf(game),game.practice?game.stage:null);
-$('again').onclick=()=>game.practice||game.won?launch(routeOf(game),game.practice?game.stage:null):retry();
+for(const name of ['from-start','restart'])$(name).onclick=()=>launch(game.challenge||routeOf(game),game.practice?game.stage:null);
+$('again').onclick=()=>game.challenge||game.practice||game.won?launch(game.challenge||routeOf(game),game.practice?game.stage:null):retry();
 for(const route of ['sun','moon'])$('study-'+route).onclick=()=>showVolume(route);
 for(const name of ['book-open','choose-stage','earned'])$(name).onclick=openLedger;
 $('ledger-close').onclick=()=>$('ledger').close();
 for(const name of ['guide','review'])$(name).onclick=()=>showDialog(true);
 for(const name of ['back','leave'])$(name).onclick=goHome;
-$('print').onclick=()=>{
+function openCard(card){
+  printCard=card;
   selectedSeal=collection.fresh.at(-1)??[...collection.stamps].at(-1)??'';
   showPaper();
   if(!$('save-print').disabled)put('save-print',saveToAlbum?'保存到相册':'保存画笺');
   $('album').showModal();sound.pluck(8);
+}
+const hall=pavilion({collection,gallery,game,launch,openCard,onSync:bestLabel});
+$('print').onclick=()=>openCard(currentCard);
+function stopReplay(){
+  cancelAnimationFrame(replayFrame);replayFrame=0;
+  put('replay','回放');
+  if($('album').open)showPaper();
+}
+$('replay').onclick=()=>{
+  if(replayFrame){stopReplay();return}
+  sound.unlock();
+  const tune=printCard.tune,duration=Math.max(2300,tune.length*310);
+  let last=0,time=0,note=0,painted=-100;
+  put('replay','停止');
+  function play(now){
+    if(!$('album').open){stopReplay();return}
+    if(last)time+=Math.min(70,now-last);
+    last=now;
+    if(note<tune.length&&time>=note*310)sound.inkNote(tune[note++]);
+    if(time>=duration){stopReplay();return}
+    if(!reduced&&time-painted>40){showPaper(time/duration);painted=time}
+    replayFrame=requestAnimationFrame(play);
+  }
+  replayFrame=requestAnimationFrame(play);
 };
+$('album').addEventListener('close',stopReplay);
 $('seal-print').onclick=()=>{
+  if(replayFrame)stopReplay();
   const options=['',...collection.stamps];
   selectedSeal=options[(options.indexOf(selectedSeal)+1)%options.length];
   if(saveToAlbum)put('save-print','保存到相册');
   showPaper();sound.pluck(10);
 };
 $('save-print').onclick=async()=>{
-  if(!saveToAlbum)return saveScroll($('painting'),game);
+  if(replayFrame)stopReplay();
+  if(!saveToAlbum)return saveScroll($('painting'),printCard);
   const button=$('save-print');
   if(button.disabled)return;
   button.disabled=true;$('seal-print').disabled=true;
   put('save-print','保存中…');
-  const stroke=game.bestStroke,stamp=selectedSeal;
+  const card=printCard,stamp=selectedSeal;
   let message;
   try{await saveToAlbum($('painting'));message='已存入相册'}
   catch{message='重试保存'}
   finally{
     button.disabled=false;$('seal-print').disabled=false;
-    put('save-print',stroke===game.bestStroke&&stamp===selectedSeal?message:'保存到相册');
+    put('save-print',card===printCard&&stamp===selectedSeal?message:'保存到相册');
   }
 };
 $('close-print').onclick=()=>$('album').close();
@@ -445,6 +505,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 restore();soundIcon();resize();setMode('home');
 async function bindHost(){
+  hall.connect(window.toy);
   saveToAlbum=await connectHost(window.toy,document.documentElement.style,resize);
   if(saveToAlbum)put('save-print','保存到相册');
 }

@@ -1,3 +1,5 @@
+import {dayAt} from './challenge.js';
+
 const cleared=title=>g=>g.level?.title===title&&g.phase==='passing';
 const clean=title=>g=>cleared(title)(g)&&!g.snared&&!g.misses;
 
@@ -24,18 +26,20 @@ export const seals={
   ]
 };
 
-const scoreKeys={sun:'molong.best',moon:'molong.moon.best'};
+const scoreKeys={sun:'molong.best',moon:'molong.moon.best',endless:'molong.endless',chain:'molong.chain',rounds:'molong.rounds'};
+const validScore=n=>Number.isSafeInteger(n)&&n>0?n:0;
+const marks=Object.values(seals).flat().map(s=>s.name);
 export const routeOf=g=>g.moon?'moon':'sun';
 
-function read(key) {
+export function read(key) {
   try{return localStorage.getItem(key)}catch{return null}
 }
-function write(key,value){
-  try{localStorage.setItem(key,String(value))}catch{}
+export function write(key,value){
+  try{localStorage.setItem(key,String(value));return true}catch{return false}
 }
 function best(route) {
   const score=Number(read(scoreKeys[route]));
-  return Number.isSafeInteger(score)&&score>0?score:0;
+  return validScore(score);
 }
 function unlocked(name) {
   return read('molong.seal.'+name)==='1';
@@ -44,15 +48,18 @@ function unlocked(name) {
 export class Collection {
   constructor(){
     this.scores={sun:best('sun'),moon:best('moon')};
-    this.stamps=new Set(Object.values(seals).flat().map(s=>s.name).filter(unlocked));
+    this.endless=best('endless');this.rounds=best('rounds');this.chain=best('chain');
+    this.daily=readDaily();
+    this.stamps=new Set(marks.filter(unlocked));
     this.fresh=[];
   }
   begin(){this.fresh=[]}
   collect(g) {
-    if(g.practice)return;
+    if(g.practice||g.challenge)return;
     for(const {name,earned} of seals[routeOf(g)]){
       if(!this.stamps.has(name)&&earned(g)){
         this.stamps.add(name);
+        if(unlocked(name))continue;
         this.fresh.push(name);
         write('molong.seal.'+name,1);
       }
@@ -60,11 +67,49 @@ export class Collection {
   }
   finish(g) {
     if(g.practice)return false;
-    const route=routeOf(g);
-    this.scores[route]=Math.max(this.scores[route],best(route));
-    if(g.score<=this.scores[route])return false;
-    this.scores[route]=g.score;
-    write(scoreKeys[route],g.score);
-    return true;
+    if(g.challenge==='daily'){
+      if(!g.won||g.day!==dayAt())return false;
+      const disk=readDaily();
+      const before=Math.max(this.today(g.day),disk.day===g.day?disk.score:0);
+      this.merge({daily:{day:g.day,score:g.score}},g.day);
+      return g.score>before&&this.today(g.day)===g.score;
+    }
+    const key=g.challenge==='endless'?'endless':routeOf(g);
+    const before=Math.max(this.snapshot()[key],best(key));
+    this.merge({[key]:g.score,rounds:g.challenge?g.round:0,chain:g.challenge?0:g.bestChain});
+    return this.snapshot()[key]>before;
   }
+  today(day=dayAt()){
+    return this.daily.day===day?this.daily.score:0;
+  }
+  snapshot(){
+    return {...this.scores,endless:this.endless,rounds:this.rounds,chain:this.chain,
+      daily:this.daily,stamps:marks.filter(name=>this.stamps.has(name))};
+  }
+  merge(other,day=dayAt()){
+    const own=this.snapshot();
+    for(const key of Object.keys(scoreKeys)){
+      const saved=best(key);
+      const value=Math.max(validScore(other?.[key]),own[key],saved);
+      if(value>saved)write(scoreKeys[key],value);
+      if(key in this.scores)this.scores[key]=value;
+      else this[key]=value;
+    }
+    const disk=readDaily();
+    const score=Math.max(...[other?.daily,disk,this.daily].map(d=>d?.day===day?validScore(d.score):0));
+    this.daily={day,score};
+    if(score&&(disk.day!==day||score>disk.score))write('molong.daily',JSON.stringify(this.daily));
+    for(const name of marks){
+      if(unlocked(name))this.stamps.add(name);
+      else if(this.stamps.has(name)||(Array.isArray(other?.stamps)&&other.stamps.includes(name))){
+        this.stamps.add(name);write('molong.seal.'+name,1);
+      }
+    }
+  }
+}
+
+function readDaily(){
+  let d;
+  try{d=JSON.parse(read('molong.daily'))}catch{}
+  return {day:Number.isSafeInteger(d?.day)?d.day:0,score:validScore(d?.score)};
 }
