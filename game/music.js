@@ -62,6 +62,12 @@ export class Music {
     v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(volume,t+duration*.2);v.gain.exponentialRampToValueAtTime(.0001,t+duration);
     noise.connect(filter);filter.connect(v);v.connect(this.gain);noise.start(t);noise.stop(t+duration);
   }
+  inkNote(pitch){
+    const f=notes[7+pitch%5]*(pitch>=5?2:1);
+    this.tone(f,0,.145,1.42);
+    this.tone(f*2.006,.014,.046,.66);
+    this.tone(f*3,.019,.022,.42);
+  }
   cue(e) {
     if(!this.on||!this.ctx)return;
     switch(e.type) {
@@ -79,12 +85,15 @@ export class Music {
         }
         if(e.moon&&e.finale){
           const note=8+e.items[0].id;
-          this.pluck(note);this.pluck(note+3,.12,.09,2.2);
+          this.inkNote(e.pitch);
+          this.pluck(note+3,.12,.09,2.2);
           this.tone(notes[note]*2,.05,.06,1.6);break;
         }
+        if(e.pitch!=null)this.inkNote(e.pitch);
         const first=6+Math.min(5,e.chain-1);
         if(e.mirrored)this.pluck(first-5,.05,.11,2.5);
-        for(let i=0;i<Math.min(5,e.items.length+1);i++)this.pluck(first+i,.084*i,.12);
+        if(e.pitch==null)this.pluck(first);
+        if(e.units>1)this.pluck(first+2,.11,.068);
         this.wind(.49,.12,1600);
         break;
       }

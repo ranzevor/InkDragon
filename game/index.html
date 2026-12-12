@@ -39,9 +39,11 @@
       <div class="subtitle"><i></i>INK DRAGON<i></i></div>
       <button id="start" class="brush primary"><svg><use href="#sun"/></svg>逐日十二卷</button>
       <button id="chase" class="brush jade"><svg><use href="#moon"/></svg>追月十二卷</button>
+      <button id="trial-open" class="trial-link" aria-label="每日一卷与无尽画卷"><span>每日一卷</span><i></i><span>无尽画卷</span></button>
       <nav class="home-links" aria-label="玩法与练习">
         <button id="guide" class="text-button"><svg><use href="#book"/></svg>玩法说明</button>
         <button id="book-open" class="text-button"><svg><use href="#stamp"/></svg>印谱研习</button>
+        <button id="gallery-open" class="text-button">藏画阁</button>
       </nav>
       <p id="best" hidden></p>
     </section>
@@ -52,6 +54,7 @@
         <div id="timer"><i><b></b></i><time id="time"></time></div>
         <div id="folio" role="img"></div>
       </div>
+      <div id="vow" hidden></div>
       <div id="hint"></div>
       <div id="stamp-toast" hidden></div>
     </aside>
@@ -69,6 +72,7 @@
         <div>最高连击<b id="max-combo"></b></div>
         <div><span id="loop-label">一圈最多</span><b id="max-loop"></b></div>
       </div>
+      <button id="board-open" class="text-button" hidden>天下龙榜</button>
       <button id="earned" class="text-button" hidden></button>
       <button id="again" class="brush primary"><span id="again-label">再游一局</span></button>
       <div class="end-actions">
@@ -91,6 +95,8 @@
         <p><b>逐日</b> 金线连着的鲤要一起收。有箭头时顺着箭头画。终卷收齐三尾金鲤，再绕日一周。</p>
         <p><b>追月</b> 一笔点灯、连星或奏响音铃。有影龙时两侧都要避涡。终卷依次取月珠，再圈住一边的半月。</p>
         <p><b>续卷</b> 每卷第一笔才开始计时。超时可重试本卷，得分和笔迹回到本卷开头。</p>
+        <p><b>试炼</b> 每日一卷限时争分，无尽画卷轮换两篇。挑战单独计分，超时从头再来。</p>
+        <p><b>成曲</b> 成功合圈，左至右奏宫商角徵羽，高处升八度。音铃依谱。藏画阁可重听最近十六音。</p>
         <small>键盘用方向键移动，空格落笔或抬笔，Esc 暂停。</small>
       </div>
       <button id="proceed" class="brush"><span id="proceed-label">逐日十二卷</span></button>
@@ -111,9 +117,53 @@
       </div>
       <div id="volumes"></div>
     </dialog>
+    <dialog id="pavilion" aria-label="试炼、龙榜与藏画阁">
+      <button id="pavilion-close" class="round" aria-label="关闭"><svg><use href="#close"/></svg></button>
+      <nav class="routes" aria-label="画阁各页">
+        <button id="tab-trials" aria-controls="trials">试炼</button>
+        <button id="tab-ranks" aria-controls="ranks">天下龙榜</button>
+        <button id="tab-art" aria-controls="art">藏画阁</button>
+      </nav>
+      <section id="trials">
+        <p class="inscribed" id="daily-date"></p>
+        <div class="challenges">
+          <button id="daily" class="challenge">
+            <svg><use href="#sun"/></svg><strong>每日一卷</strong>
+            <b id="daily-title"></b><span id="daily-rule"></span><small id="daily-best"></small>
+          </button>
+          <button id="endless" class="challenge">
+            <svg><use href="#moon"/></svg><strong>无尽画卷</strong>
+            <b>日月交替</b><span>每三卷缩短时限，直到原时限的六成半。超时结算。</span><small id="endless-best"></small>
+          </button>
+        </div>
+        <p class="quiet">点卷挑战。每日按北京时间零点换题，试炼与两篇分别计分。</p>
+      </section>
+      <section id="ranks" hidden>
+        <div id="board-picker" class="picker">
+          <button data-board="daily">今日</button><button data-board="endless">无尽</button><button data-board="chain">连击</button>
+        </div>
+        <p id="personal" class="inscribed"></p>
+        <button id="publish-score" class="seal-button" hidden></button>
+        <p id="online-state" class="quiet" role="status"></p>
+        <ol id="rank-list"></ol>
+        <button id="refresh-rank" class="text-button" hidden>刷新龙榜</button>
+        <div id="cloud-row" hidden>
+          <button id="sync-progress" class="text-button">同步云存档</button>
+          <small id="sync-state" role="status">换设备时，先在原设备同步完成，再在新设备同步。</small>
+        </div>
+      </section>
+      <section id="art" hidden>
+        <p class="inscribed" id="skin-title"></p>
+        <canvas id="specimen" width="840" height="170" aria-label="所选龙形预览"></canvas>
+        <div id="skin-picker" class="picker"></div>
+        <h3>留墨 · 近六局</h3>
+        <div id="gallery"></div>
+        <p id="gallery-info" class="quiet"></p>
+      </section>
+    </dialog>
     <dialog id="album" aria-label="本局画笺">
       <canvas id="painting" width="1200" height="1600" aria-label="按本局单圈收鲤最多的一笔绘成的山水画"></canvas>
-      <div class="paper-actions"><button class="text-button" id="seal-print" hidden>换印</button><button class="text-button" id="save-print">保存画笺</button><button class="text-button" id="close-print">关闭</button></div>
+      <div class="paper-actions"><button class="text-button" id="replay">回放</button><button class="text-button" id="seal-print" hidden>换印</button><button class="text-button" id="save-print">保存画笺</button><button class="text-button" id="close-print">关闭</button></div>
     </dialog>
     <img id="dragon" src="crown.webp" alt="" hidden>
   </main>

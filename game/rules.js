@@ -1,3 +1,4 @@
+import {challengeRound,dayAt,strokeNote} from './challenge.js';
 import {chapters,moonChapters} from './chapters.js';
 import {populateFormation,moveFormation,formationCatch} from './formations.js';
 import {populateMoon,moveMoon,moonCatch,reflected,halves} from './moon.js';
@@ -54,7 +55,7 @@ export class Journey {
     this.history=[];
   }
   get levels() {return this.moon?moonChapters:chapters}
-  get level() {return this.levels[this.stage]}
+  get level() {return this.challenge?this.roundInfo.level:this.levels[this.stage]}
   get unit() {return Math.min(this.w,this.h,820)}
   get center() {return {x:this.w/2,y:this.h*.495}}
   get sunRadius() {return this.unit*.104}
@@ -80,18 +81,31 @@ export class Journey {
     this.release(false);
     if(this.phase==='ready'&&!this.moon&&!this.level.form) this.populate();
   }
-  start(route='sun',practiceStage=null) {
-    this.moon=route==='moon';this.practice=practiceStage!==null;
+  start(route='sun',practiceStage=null,day=dayAt()) {
+    this.bestMoon=null;
+    this.challenge=['daily','endless'].includes(route)?route:null;
+    this.day=day;this.round=0;this.tune=[];
+    this.moon=route==='moon';this.practice=!this.challenge&&practiceStage!==null;
     this.chain=0;this.bestChain=0;this.bestLoop=0;
     this.count=0;this.score=0;this.runTime=0;this.history=[];this.bestStroke=null;
     this.mirroredStrokes=new Set();
     this.mirrorBest=0;this.won=false;
-    this.enter(practiceStage??0);
+    this.enter(this.practice?practiceStage:0);
   }
   enter(index) {
-    const {score,count,bestLoop,bestChain,bestStroke,mirrorBest,runTime}=this;
-    this.checkpoint={score,count,bestLoop,bestChain,bestStroke,mirrorBest,runTime};
+    const {score,count,bestLoop,bestChain,bestStroke,bestMoon,mirrorBest,runTime}=this;
+    this.checkpoint={score,count,bestLoop,bestChain,bestStroke,bestMoon,mirrorBest,runTime};
+    if(this.challenge){
+      this.round=index;
+      this.roundInfo=challengeRound(this.challenge,this.day,index);
+      this.moon=this.roundInfo.moon;
+      index=this.roundInfo.stage;
+      // Earlier rounds cannot be retried in a challenge. Keep only the current paths.
+      this.history=[];this.mirroredStrokes.clear();
+      this.tune=this.tune.slice(-16);
+    }
     this.strokeStart=this.history.length;
+    this.tuneStart=this.tune.length;
     this.stage=index;
     this.phase='ready';
     this.remaining=this.level.seconds;
@@ -103,7 +117,8 @@ export class Journey {
     this.emit({type:'stage',stage:index,moon:this.moon,form:this.level.form});
   }
   retry() {
-    if(this.practice||this.phase!=='done'||this.won)return;
+    if(this.practice||this.challenge||this.phase!=='done'||this.won)return;
+    this.tune.length=this.tuneStart;
     Object.assign(this,this.checkpoint);
     this.history.length=this.strokeStart;
     for(const i of this.mirroredStrokes)if(i>=this.strokeStart)this.mirroredStrokes.delete(i);
@@ -261,8 +276,9 @@ export class Journey {
     this.count+=n;
     this.chain=this.chainTime>0?this.chain+1:1;
     if(this.moon&&this.stage===1)this.mirrorBest=Math.max(this.mirrorBest,caught.units);
-    if(n>this.bestLoop || (n>0&&n===this.bestLoop&&loop.length>this.bestStroke.length)) {
+    if(n>this.bestLoop || (n>0&&n===this.bestLoop&&loop.length>this.bestStroke.length)||(!this.bestStroke&&this.challenge)){
       this.bestStroke=loop.map(({x,y})=>({x,y}));
+      this.bestMoon=this.moon;
     }
     this.bestLoop=Math.max(n,this.bestLoop);
     this.bestChain=Math.max(this.chain,this.bestChain);
@@ -274,14 +290,18 @@ export class Journey {
       if(this.level.form==='gate'&&!this.items.length)this.populate();
       else moveFormation(this,0);
     }
+    const note=strokeNote(loop,caught,this.w,this.h);
+    this.tune.push(note);
     this.emit({type:'capture',path:loop,center,items:caught.items,points:earned,units:caught.units,
       chain:this.chain,mirrored:Boolean(this.level.mirror),moon:this.moon,stage:this.stage,
-      finale:this.level.finale,note:caught.note,measure:this.level.measure});
+      finale:this.level.finale,note:caught.note,pitch:note,measure:this.level.measure});
     if(this.unlocked) {
       this.items=[];this.release(false);
       this.emit({type:'unlock',moon:this.moon});
     } else if(this.progress>=this.level.quota) {
-      const bonus=this.practice?0:Math.ceil(this.remaining)*20;
+      const extra=this.challenge?this.roundInfo.vow.reward(this):0;
+      const bonus=this.practice?0:Math.ceil(this.remaining)*20+extra;
+      this.passBonus=bonus;
       this.score+=bonus;
       this.phase='passing';this.phaseTime=0;this.release(false);
       this.emit({type:'pass',bonus});
@@ -304,8 +324,9 @@ export class Journey {
     this.phaseTime+=dt;
     if(this.phase==='passing') {
       if(this.phaseTime>=1.55) {
-        if(this.practice) {this.phase='done';this.won=true;this.emit({type:'end',won:true})}
-        else this.enter(this.stage+1);
+        if(this.practice||this.challenge==='daily'){
+          this.phase='done';this.won=true;this.emit({type:'end',won:true});
+        }else this.enter(this.challenge?this.round+1:this.stage+1);
       }
       return;
     }

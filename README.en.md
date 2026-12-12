@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · English
 
-[![Source 0.2.0](https://img.shields.io/badge/source-0.2.0-813622)](package.json)
+[![Source 0.3.0](https://img.shields.io/badge/source-0.3.0-813622)](package.json)
 [![Code Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-235955)](LICENSES/Apache-2.0.txt)
 [![Art and docs CC BY 4.0](https://img.shields.io/badge/art%20%26%20docs-CC%20BY%204.0-9A531F)](LICENSES/CC-BY-4.0.txt)
 
@@ -10,7 +10,7 @@
 
 Drag to draw a dragon. Bring its head back across its body to catch the koi inside the loop. Choose **逐日十二卷** to guide koi through the gates and chase the rays of the sun. Choose **追月十二卷** to light lanterns, play bronze bells and draw with a second dragon reflected in the lake.
 
-Ink Dragon is a single-player web game with a Simplified Chinese interface. Each journey has twelve chapters. The timer starts on your first stroke in each chapter. The current source version is [0.2.0](package.json).
+Ink Dragon is a single-player web game with a Simplified Chinese interface. Each journey has twelve chapters. The timer starts on your first stroke in each chapter. The current source version is [0.3.0](package.json).
 
 ## Play locally
 
@@ -85,7 +85,15 @@ If the tail slides past the start of your stroke, try a smaller loop. Keep drawi
 - **Keyboard** — Move with the arrow keys or WASD. Space toggles drawing, Esc pauses, M toggles audio and F toggles fullscreen.
 - **Keepsake** — After catching a koi on a timed journey, choose **本局画笺** on the results screen. Use **换印** to cycle through unlocked seals or leave the paper unsigned. Select **保存画笺** to save a 1200 × 1600 PNG based on your largest group catch.
 
-Your browser stores separate high scores, seals and your sound preference. Your previous high score carries over to the sun journey. Reloading ends the current run.
+## Challenges, the gallery and leaderboards
+
+Open 每日一卷 · 无尽画卷 from the title screen. Daily trials rotate at midnight in Beijing. Only clears before the next reset count towards the daily best. Endless play alternates between the two journeys, cycling through eighteen formations. Time drops by five percentage points every three rounds down to 65% of the base limit, rounded up to whole seconds. A timeout ends the run. The bonus condition rewards a clean clear (+800), doubles the time bonus, or adds 100 per final combo step after the first.
+
+In 藏画阁, 2, 6, 10 and 16 seals unlock four cosmetic dragon styles. When a scored run ends with a keepsake, the latest six are kept locally. Play the featured stroke with the last sixteen notes. Position controls pitch, with high strokes an octave up. The bell chapter follows its score. Reduced motion keeps the painting still during playback.
+
+Your browser stores personal bests, seals, keepsakes, dragon choice and sound preference. Reloading ends the run. In supported Bilibili Toy environments, submit a daily clear, endless score or main journey combo from the result screen. The first board resets daily. The other two are all-time boards. Use 同步云存档 in 天下龙榜 on each device to merge best scores, highest round cleared and seals with your signed-in account. Keepsakes and preferences stay on this device.
+
+Sync keeps the higher record for each score and combines seals. It checks the cloud copy after writing and prompts you to retry if progress keeps changing. Finish syncing on the first device before syncing on the next. Reopen the gallery to see keepsakes just saved in another tab.
 
 ## Hosting and development
 
@@ -94,6 +102,7 @@ Serve the contents of [game](game/) together at the root of a static site. Load 
 | Task | Entry point |
 | --- | --- |
 | Change loop detection, timing or scoring | [Rules](game/rules.js) · [Moon objectives](game/moon.js) · [Scores and seals](game/records.js) |
+| Change challenges, gallery and platform features | [Rotation](game/challenge.js) · [Gallery](game/gallery.js) · [UI](game/pavilion.js) · [Online](game/online.js) |
 | Change the chapter order and challenges | [Chapters](game/chapters.js) · [Formations and catches](game/formations.js) · [Gates, stars and bells](game/ornaments.js) |
 | Work on input, menus or artwork | [Interaction](game/main.js) · [Scene](game/scene.js) · [Dragon](game/dragon.js) · [Fish and ink](game/ink.js) |
 | Change night scenes, sound or keepsakes | [Moonlit scenes](game/moonlight.js) · [Sound](game/music.js) · [Keepsake](game/scroll.js) · [Host integration](game/host.js) |

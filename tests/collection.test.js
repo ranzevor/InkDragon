@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {Collection,seals} from '../game/records.js';
 import {connectHost} from '../game/host.js';
 import {saveScroll} from '../game/scroll.js';
+import {dayAt} from '../game/challenge.js';
+import {Gallery} from '../game/gallery.js';
 
 test('浏览器下载画笺时按实际篇名和成绩命名 PNG',()=>{
   for(const [moon,title] of [[false,'逐日'],[true,'追月']]){
@@ -45,6 +47,64 @@ test('旧逐日纪录和声音偏好不被追月写入覆盖，纪录只增不�
   assert.equal(a.finish({moon:false,score:7440}),true);
   assert.deepEqual(new Collection().scores,{sun:7440,moon:980});
   assert.equal(data.get('molong.sound'),'off');
+});
+
+test('另一页已刷新每日最佳并集印，低分不报新纪录，印章不重复发放',t=>{
+  storage(t);
+  const first=new Collection(),second=new Collection();
+  const run={challenge:'daily',day:dayAt(),won:true,score:4200};
+  assert.equal(first.finish(run),true);
+  assert.equal(second.finish({...run,score:2200}),false);
+  assert.equal(second.today(),4200);
+  assert.equal(second.finish({...run,score:4300}),true);
+  first.collect({bestLoop:3});
+  second.collect({bestLoop:4});
+  assert.ok(second.stamps.has('丰收'));
+  assert.deepEqual(second.fresh,[]);
+});
+
+test('多页先后保存的画笺按结算顺序保留，写入失败时不丢本页的新画笺',t=>{
+  const data=storage(t);
+  let time=Date.now();
+  t.mock.method(Date,'now',()=>++time);
+  const a=new Gallery(),b=new Gallery();
+  const card=score=>({score,count:1,bestLoop:1,bestChain:1,day:dayAt(),moon:false,
+    challenge:null,tune:[4],bestStroke:[{x:1,y:1},{x:2,y:3},{x:3,y:1}]});
+  const scores=g=>g.cards.map(c=>c.score);
+  a.add(card(4200));b.add(card(2200));
+  assert.deepEqual(scores(new Gallery()),[2200,4200]);
+  const store=localStorage.setItem;
+  localStorage.setItem=()=>{throw Error('quota')};
+  a.add(card(3600));
+  assert.equal(a.saved,false);
+  localStorage.setItem=store;
+  b.add(card(5000));
+  a.refresh();a.refresh();
+  assert.deepEqual(scores(a),[5000,3600,2200,4200]);
+  a.add(card(6100));
+  assert.equal(a.saved,true);
+  b.refresh();
+  assert.deepEqual(scores(b),[6100,5000,3600,2200,4200]);
+  b.add(card(6900));a.add(card(7100));
+  assert.deepEqual(JSON.parse(data.get('molong.gallery')).map(c=>c.score),[7100,6900,6100,5000,3600,2200]);
+});
+
+test('存储恢复后只留最近六幅，旧的待存画笺不会挤掉另一页的新作',t=>{
+  const data=storage(t);
+  let time=Date.now();
+  t.mock.method(Date,'now',()=>++time);
+  const a=new Gallery(),b=new Gallery();
+  const card=score=>({score,count:1,bestLoop:1,bestChain:1,day:dayAt(),moon:false,
+    challenge:null,tune:[4],bestStroke:[{x:1,y:1},{x:2,y:3},{x:3,y:1}]});
+  const store=localStorage.setItem;
+  localStorage.setItem=()=>{throw Error('quota')};
+  a.add(card(3600));
+  localStorage.setItem=store;
+  for(let score=5000;score<=5005;score++)b.add(card(score));
+  a.refresh();
+  assert.deepEqual(a.cards.map(c=>c.score),[5005,5004,5003,5002,5001,5000]);
+  a.add(card(6100));
+  assert.deepEqual(JSON.parse(data.get('molong.gallery')).map(c=>c.score),[6100,5005,5004,5003,5002,5001]);
 });
 
 test('印章按条件逐枚解锁，失败不撤销，再次开局不重复报新印',t=>{

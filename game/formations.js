@@ -47,7 +47,7 @@ function station(g,i) {
 export function populateFormation(g) {
   const {form,group,mirror,quota,danger}=g.level;
   const put=(kind,id,part=0,side=1)=>g.items.push({kind,id,part,side,age:0,
-    seed:id*2.13+part*PI,clockwise:id%2===0});
+    seed:id*2.13+part*PI,clockwise:id%2===Number(Boolean(g.level.reverse))});
   const count=form==='gate'?quota/2:form==='melody'?tones.length:quota;
   for(let i=0;i<count;i++){
     let kinds;
@@ -126,7 +126,7 @@ function place(g,a,stars) {
     a.phase=t*1.42+id*turn/g.level.quota;
     a.lit=sin(a.phase)>-.32;
   }else if(form==='stars')a.lit=id===g.progress;
-  else if(form==='melody')a.lit=id===scoreNotes[g.progress];
+  else if(form==='melody')a.lit=id===(g.level.notes??scoreNotes)[g.progress];
   if(a.side<0){
     a.cx=g.w-a.cx;a.x=g.w-a.x;
     if(a.angle!=null)a.angle=PI-a.angle;
@@ -148,7 +148,7 @@ export function formationHint(g) {
     return '本笔只圈一'+(g.mirrored?'对':'尾')+next+'鲤'+(turns?'，沿箭头画圈':'，按'+order.map(k=>colours[k]).join('、')+'轮换');
   }
   if(form==='gate')return (g.progress<g.level.quota/2?'第一轮':'第二轮')+' · 鲤鱼游到门下亮起时，圈住它';
-  if(form==='melody')return '依谱圈铃，下一音「'+tones[scoreNotes[g.progress]]+'」';
+  if(form==='melody')return '依谱圈铃，下一音「'+tones[(g.level.notes??scoreNotes)[g.progress]]+'」';
   return g.level.hint;
 }
 
@@ -176,7 +176,7 @@ export function formationCatch(g,enclosed,loop) {
   const ids=new Set(enclosed.map(a=>a.id));
   if(form==='relay'&&(ids.size!==1||!enclosed[0].lit))return miss('只圈亮起的'+colours[g.level.order[g.progress%g.level.order.length]]+'鲤');
   if(form==='melody'){
-    if(ids.size!==1||!enclosed[0].lit)return miss('轮到「'+tones[scoreNotes[g.progress]]+'」了');
+    if(ids.size!==1||!enclosed[0].lit)return miss('轮到「'+tones[(g.level.notes??scoreNotes)[g.progress]]+'」了');
     return {items:enclosed,units:1,note:enclosed[0].id};
   }
   if(form==='bond'){
