@@ -1,6 +1,8 @@
 import {TAU,clamp} from './rules.js';
 import {rng,disc,line,halo,flare,motes,guideRing,koi,whirl} from './ink.js';
 import {dragon,welcomeDragon,flight} from './dragon.js';
+import {mirrorPath,reflected} from './moon.js';
+import {moonSky,moonObjects,moonEnding,moonTarget,rise} from './moonlight.js';
 
 const {sin,cos,PI}=Math;
 const face='"Kaiti SC",STKaiti,KaiTi,"Noto Serif CJK SC",serif';
@@ -89,7 +91,7 @@ export class Scene {
     this.clear();
   }
   clear() {
-    this.fx=[];this.sparks=[];this.ripples=[];this.notice=[];this.keys=null;this.cinema=[];this.lastInk=null;
+    this.fx=[];this.sparks=[];this.ripples=[];this.notice=[];this.keys=null;this.cinema=[];this.lastInk=null;this.broken=false;
   }
   resize(w,h,scale) {
     this.w=w;this.h=h;
@@ -112,7 +114,8 @@ export class Scene {
     if(this.sparks.length>620)this.sparks.splice(0,this.sparks.length-620);
   }
   notify(p,label,kind='score',duration=1.15) {
-    this.notice.push({x:clamp(p.x,94,this.w-94),y:clamp(p.y,160,this.h-40),label,kind,age:0,life:duration});
+    const margin=Math.min(this.w/2,Math.max(94,label.length*16));
+    this.notice.push({x:clamp(p.x,margin,this.w-margin),y:clamp(p.y,160,this.h-40),label,kind,age:0,life:duration});
   }
   effect(e,g) {
     switch(e.type){
@@ -120,18 +123,22 @@ export class Scene {
       case 'down':this.ripple(e.p,false,48);this.lastInk=e.p;break;
       case 'fade':this.fx.push({path:e.path,mode:'fade',age:0,life:.38});break;
       case 'capture':{
-        const xp=e.items.length;
+        const xp=e.units;
         this.fx.push({mode:'gold',path:e.path,age:0,life:1.32});
+        if(e.mirrored)this.fx.push({mode:'jade',path:mirrorPath(e.path,this.w),age:0,life:1.32});
         for(const a of e.items) {
+          if(a.kind==='lamp')this.fx.push({mode:'lift',item:a,age:0,life:1.46});
           this.ripple(a);this.burst(a,51);this.burst(a,12,'red',.74);
         }
-        this.notify(e.center,(xp>1?'一圈 '+xp+' 鲤  ':'')+'+'+e.points);
+        const name=e.moon?[' 盏灯',' 对鲤',' 颗珠'][e.stage]:' 尾鲤';
+        this.notify(e.center,(xp>1?xp+name+'  ':'')+'+'+e.points);
         break;
       }
       case 'penalty':
         this.fx.push({mode:'bad',path:e.path,age:0,life:.57});
+        if(g.mirrored)this.fx.push({mode:'bad',path:mirrorPath(e.path,this.w),age:0,life:.57});
         this.burst(e.center,34,'ink');this.burst(e.center,16,'red');
-        this.notify(e.center,'墨涡  −3 秒','bad');break;
+        this.notify(e.items[0],e.practice?'避开墨涡':'墨涡  −3 秒','bad');break;
       case 'miss':
         this.fx.push({mode:'miss',path:e.path,age:0,life:.48});
         if(e.message)this.notify(e.center,e.message,'bad');
@@ -139,7 +146,7 @@ export class Scene {
       case 'unlock':this.burst(g.center,110);this.ripple(g.center,true,260);break;
       case 'dawn':
         this.burst(g.center,100);
-        this.cinema=g.history.map((path,i)=>({path,delay:i*1.52/Math.max(1,g.history.length-1)}));
+        this.cinema=g.history.map((path,i)=>({path,mirrored:g.mirroredStrokes.has(i),delay:i*1.52/Math.max(1,g.history.length-1)}));
         break;
     }
   }
@@ -162,20 +169,22 @@ export class Scene {
     if(g.drawing&&g.trail.length>2){
       const edge=g.trail.at(-1);
       if(this.lastInk && Math.hypot(this.lastInk.x-edge.x,this.lastInk.y-edge.y)>16){
-        this.burst(this.lastInk,2,g.eclipse?'gold':'ink',.4);
+        this.burst(this.lastInk,2,g.night?'gold':'ink',.4);
         if(this.rand()>.6)this.burst(edge,1,'gold',.54);
         this.lastInk=edge;
       }
     }
-    if(g.phase==='dawn'&&g.phaseTime>=3.23&&!this.broken){
+    if(g.phase==='dawn'&&g.phaseTime>=(g.moon?2.8:3.23)&&!this.broken){
       this.broken=true;this.burst(g.center,332,'gold',3.8);this.ripple(g.center,true,this.w);
     }else if(g.phase!=='dawn')this.broken=false;
   }
   skyTarget(g) {
+    if(g.moon)return moonTarget(g);
     return g.eclipse?g.center:{x:this.w*.754,y:this.h*.216};
   }
   background(g) {
     const {w,h,c,t}=this;
+    if(g.moon){moonSky(this,g);return}
     if(!g.eclipse){
       redSun(c,this.skyTarget(g),g.unit*.119,t,g.stage===0?.52:.86);
       flock(c,w,h,t);
@@ -189,19 +198,20 @@ export class Scene {
     const {c,t}=this;
     for(const f of this.fx){
       const u=f.age/f.life;
+      if(f.mode==='lift'){rise(c,f.item,u,t);continue}
       c.save();c.globalAlpha=1-u;
       if(f.mode==='fade') {
         line(c,f.path,'#161c2270',10*(1-u));line(c,f.path,'#d49f4e',1.5);
       }else{
-        const good=f.mode==='gold',bad=f.mode==='bad';
-        const color=good?'#ffba2c':bad?'#b92314':'#625648';
-        c.fillStyle=good?'#ffbe4144':bad?'#ac150833':'#2a221216';
+        const jade=f.mode==='jade',good=f.mode==='gold'||jade,bad=f.mode==='bad';
+        const color=jade?'#8bfff5':good?'#ffba2c':bad?'#b92314':'#625648';
+        c.fillStyle=jade?'#33e5da40':good?'#ffbe4144':bad?'#ac150833':'#2a221216';
         line(c,f.path,color,good?5:2,true);c.fill();
         if(good){
           line(c,f.path,'#fffbc9',2,true);
           c.globalAlpha=Math.min(1,(1-u)*2);
           const path=flight(f.path,this.skyTarget(g),u*2.78);
-          dragon(c,this.img,path,t,{scale:.68,light:true,ghost:true});
+          dragon(c,this.img,path,t,{scale:.68,light:true,jade,ghost:true});
         }
       }
       c.restore();
@@ -235,8 +245,8 @@ export class Scene {
     for(const n of this.notice){
       const u=n.age/n.life;
       c.save();c.globalAlpha=clamp((1-u)*2.1,0,1);
-      const color=n.kind==='bad'?(g.eclipse?'#ff8761':'#a82412'):(g.eclipse?'#ffdc75':'#9c381b');
-      text(c,n.label,{x:n.x,y:n.y-15-Math.sqrt(u)*63},(n.label.length>9?29:36)+sin(u*PI)*3,color,g.eclipse);
+      const color=n.kind==='bad'?(g.night?'#ff9973':'#a82412'):(g.night?'#ffdc75':'#9c381b');
+      text(c,n.label,{x:n.x,y:n.y-15-Math.sqrt(u)*63},(n.label.length>9?29:36)+sin(u*PI)*3,color,g.night);
       c.restore();
     }
   }
@@ -312,32 +322,37 @@ export class Scene {
       return;
     }
     this.background(g);
-    if(g.phase==='ready'&&g.stage===0){
+    if(g.phase==='ready'&&g.stage===0&&!g.moon){
       const r=g.unit*.148;
       guideRing(c,g.center,r,t);
       welcomeDragon(c,this.img,g.center,r,t);
     }
-    for(const a of g.items) {
+    if(g.moon)moonObjects(this,g);
+    else for(const a of g.items) {
       const k=g.elapsed===0?1:clamp(a.age*4+.38,.48,1);
       if(a.kind==='vortex')whirl(c,a,t,g.eclipse);
       else koi(c,a,t,k*(a.kind==='gold'?1.33:1.12));
     }
     this.traces(g);
-    if(g.drawing)dragon(c,this.img,g.trail,t,{light:g.eclipse,scale:.96});
+    if(g.drawing){
+      if(g.mirrored)dragon(c,this.img,mirrorPath(g.trail,w),t,{light:true,jade:true,scale:.87});
+      dragon(c,this.img,g.trail,t,{light:g.night,scale:.96});
+    }
     if(this.keys&&!g.drawing&&g.canDraw) {
-      disc(c,this.keys.x,this.keys.y,7,g.eclipse?'#ffdd71':'#b92612');
+      if(g.mirrored)disc(c,reflected(this.keys,w).x,this.keys.y,7,'#8afff4');
+      disc(c,this.keys.x,this.keys.y,7,g.night?'#ffdd71':'#b92612');
       disc(c,this.keys.x,this.keys.y,3,'#fff3d3');
     }
-    if(g.phase==='dawn') this.drawEnding(g);
+    if(g.phase==='dawn') g.moon?moonEnding(this,g):this.drawEnding(g);
     this.particles();
     this.caption(g);
     if(g.phase==='passing'||g.phase==='lost'){
       const u=g.phaseTime/(g.phase==='lost'?1.18:1.55);
       c.save();c.globalAlpha=clamp((u-.12)*4,0,1);
-      c.fillStyle=g.eclipse?'#081223d4':'#fff2dbd5';c.fillRect(0,0,w,h);
+      c.fillStyle=g.night?'#081223d4':'#fff2dbd5';c.fillRect(0,0,w,h);
       const msg=g.phase==='lost'?'时辰已尽':g.level.title+' · 卷成';
-      text(c,msg,g.center,55,g.eclipse?'#fff3cb':'#282321',g.eclipse);
-      if(g.phase==='passing')text(c,'余时加分  +'+Math.ceil(g.remaining)*20,{x:w/2,y:h*.495+70},27,'#a32815');
+      text(c,msg,g.center,55,g.night?'#fff3cb':'#282321',g.night);
+      if(g.phase==='passing')text(c,g.practice?'研习完成':'余时加分  +'+Math.ceil(g.remaining)*20,{x:w/2,y:h*.495+70},27,g.night?'#abf5f5':'#a32815',g.night);
       c.restore();
     }
   }

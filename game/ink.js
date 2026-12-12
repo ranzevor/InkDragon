@@ -33,7 +33,8 @@ export function paintButton(el) {
   img.width=840;img.height=232;el.prepend(img);
   const c=img.getContext('2d'),rand=rng(1227);
   const g=c.createLinearGradient(0,0,730,128);
-  g.addColorStop(0,'#b12313');g.addColorStop(.48,'#ce2d17');g.addColorStop(1,'#ab2312');
+  const cool=el.classList.contains('jade');
+  g.addColorStop(0,cool?'#102b36':'#b12313');g.addColorStop(.48,cool?'#215266':'#ce2d17');g.addColorStop(1,cool?'#102836':'#ab2312');
   function brush(y,width,alpha) {
     const v=sin(y/58)*12;
     let x=52+rand()*76+v,z=798-rand()*55+v;
@@ -49,18 +50,18 @@ export function paintButton(el) {
     const y=20+rand()*193,x=rand()<.5 ? 20+rand()*163 : 655+rand()*155;
     c.globalAlpha=rand()*.63;
     const w=rand()*40;
-    c.fillStyle='#bd2c17';c.fillRect(x,y,w,.65+rand()*2);
+    c.fillStyle=cool?'#214555':'#bd2c17';c.fillRect(x,y,w,.65+rand()*2);
   }
   for(let i=0;i<840;i++) {
     c.globalAlpha=.08+rand()*.2;
-    disc(c,120+rand()*606,34+rand()*157,.2+rand()*1.35,rand()>.4?'#641209':'#fff5ba');
+    disc(c,120+rand()*606,34+rand()*157,.2+rand()*1.35,rand()>.4?(cool?'#051e26':'#641209'):'#fff5ba');
   }
   for(let i=0;i<68;i++){
     const x=rand()<.5 ? 21+rand()*101 : 728+rand()*99;
-    c.globalAlpha=.82*rand();disc(c,x,26+rand()*175,.6+rand()**3*5,'#ae1f10');
+    c.globalAlpha=.82*rand();disc(c,x,26+rand()*175,.6+rand()**3*5,cool?'#193b4a':'#ae1f10');
   }
   c.globalAlpha=.93;
-  for(const x of [160,680]){
+  for(const x of (el.querySelector('svg')?[]:[160,680])){
     c.fillStyle='#f7d097';c.save();c.translate(x,116);c.rotate(PI/4);c.fillRect(-6,-6,12,12);c.restore();
   }
 }
@@ -113,12 +114,12 @@ function fin(c,x,y,s,roll,color,highlight) {
 }
 
 export function koi(c,a,t,scale=1) {
-  const gold=a.kind==='gold', phase=t*4.65+a.seed;
-  const bright=gold?'#fff789':'#ff631f',deep=gold?'#df680b':'#bd1a0c',pale=gold?'#fffbe0':'#fff4ce';
+  const silver=a.kind==='silver',gold=a.kind==='gold'||silver, phase=t*4.65+a.seed;
+  const bright=silver?'#e5fffa':gold?'#fff789':'#ff631f',deep=silver?'#299896':gold?'#df680b':'#bd1a0c',pale=gold?'#fffbe0':'#fff4ce';
   c.save();c.translate(a.x,a.y);
   c.rotate(a.angle+.045*sin(phase));
   c.scale(scale,scale);
-  if(gold) halo(c,0,0,56,'#ffac3899','#ff9d1500');
+  if(gold) halo(c,0,0,56,silver?'#71f6ff99':'#ffac3899',silver?'#4feadd00':'#ff9d1500');
   const sway=sin(phase)*8, tail=sin(phase-1.34)*15;
   // A forked, translucent caudal fin driven out of phase with the body.
   c.save();c.translate(-15,sway*.48);c.rotate(-sway*.046);
@@ -126,7 +127,7 @@ export function koi(c,a,t,scale=1) {
     c.save();c.scale(1,s);
     const t1=tail*s;
     const g=c.createLinearGradient(0,0,-45,10);
-    g.addColorStop(0,bright);g.addColorStop(.43,gold?'#ffc53ad9':'#f54614ba');g.addColorStop(1,gold?'#fffba142':'#e83d1c12');
+    g.addColorStop(0,bright);g.addColorStop(.43,silver?'#68e6e5da':gold?'#ffc53ad9':'#f54614ba');g.addColorStop(1,silver?'#bbfff845':gold?'#fffba142':'#e83d1c12');
     c.fillStyle=g;c.beginPath();c.moveTo(3,1);
     c.bezierCurveTo(-10,-2,-13,24+t1*.55,-48,15+t1);
     c.bezierCurveTo(-26,14+t1,-21,-5+t1*.55,3,-2);c.fill();
@@ -140,10 +141,10 @@ export function koi(c,a,t,scale=1) {
     c.restore();
   }
   c.restore();
-  for(const s of [1,-1]) fin(c,8,s*6,s,sin(phase-.7)*.24, gold?'#ffc52ebd':'#f04118af',pale);
+  for(const s of [1,-1]) fin(c,8,s*6,s,sin(phase-.7)*.24, silver?'#65eaedca':gold?'#ffc52ebd':'#f04118af',pale);
   const body=c.createLinearGradient(-2,-10,3,11);
-  body.addColorStop(0,deep);body.addColorStop(.28,bright);body.addColorStop(.5,gold?'#ffca26':'#fa3711');
-  body.addColorStop(.88,deep);body.addColorStop(1,gold?'#ee9f0f':'#fb5524');
+  body.addColorStop(0,deep);body.addColorStop(.28,bright);body.addColorStop(.5,silver?'#9cfff2':gold?'#ffca26':'#fa3711');
+  body.addColorStop(.88,deep);body.addColorStop(1,silver?'#72ebeb':gold?'#ee9f0f':'#fb5524');
   c.beginPath();c.moveTo(25,0);c.bezierCurveTo(25,-7,14,-12,1,-9);
   c.bezierCurveTo(-12,-7,-16,sway-1,-25,sway+1);
   c.bezierCurveTo(-16,sway+1,-12,7,1,9);c.bezierCurveTo(14,12,25,7,25,0);

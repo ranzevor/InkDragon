@@ -20,7 +20,7 @@ function arrange(stroke) {
   return path;
 }
 
-export function paintScroll(canvas,g,img,bg,title) {
+export function paintScroll(canvas,g,img,bg,title,stamp='') {
   const c=canvas.getContext('2d'),random=rng(g.score+g.bestStroke.length);
   c.save();c.fillStyle='#fff0d7';c.fillRect(0,0,1200,1600);
   if(bg.naturalWidth){
@@ -34,15 +34,19 @@ export function paintScroll(canvas,g,img,bg,title) {
   if(title.naturalWidth){
     c.save();c.globalCompositeOperation='multiply';c.translate(110,113);c.rotate(-.08);c.drawImage(title,0,0,335,168);c.restore();
   }
-  c.fillStyle='#b1321a';c.fillRect(459,161,45,88);
-  inscription(c,'逐',481,184,35,'#ffe8bd');inscription(c,'日',481,224,35,'#ffe8bd');
+  c.fillStyle=g.moon?'#205266':'#b1321a';c.fillRect(459,161,45,88);
+  inscription(c,g.moon?'追':'逐',481,184,35,'#ffe8bd');inscription(c,g.moon?'月':'日',481,224,35,'#ffe8bd');
   inscription(c,'一 笔 收 鲤',964,143,33,'#6f4729');
   inscription(c,g.bestLoop+' 尾',964,218,66,'#ae2f19');
   const path=arrange(g.bestStroke);
   const sun=c.createLinearGradient(0,355,0,939);
-  sun.addColorStop(0,'#c82b13');sun.addColorStop(.7,'#e55326');sun.addColorStop(1,'#eb6c3721');
+  sun.addColorStop(0,g.moon?'#143c58':'#c82b13');sun.addColorStop(.7,g.moon?'#308593':'#e55326');sun.addColorStop(1,g.moon?'#65bfbc32':'#eb6c3721');
   disc(c,677,668,281,sun);
   c.save();c.clip();c.fillStyle='#ffe9bc';
+  if(g.moon){
+    disc(c,731,566,137,'#ffffe4');
+    c.fillStyle='#e7fffe';
+  }
   for(let i=0;i<14;i++){
     c.globalAlpha=.1+.42*random();
     c.beginPath();c.ellipse(370+random()*630,484+random()*428,360*random(),random()*8,0,0,TAU);c.fill();
@@ -58,21 +62,28 @@ export function paintScroll(canvas,g,img,bg,title) {
     const stroke=path.map((p,j)=>({x:p.x+20*Math.sin(j*.041+i*12)+14*i-38,y:p.y+43*Math.cos(j*.06+i)}));
     line(c,stroke,i===0?'#d69739':'#23190936',i===0?4:1+random()*4);
   }
-  dragon(c,img,path,1.06,{scale:2.84});
+  dragon(c,img,path,1.06,{scale:2.84,light:g.moon,jade:g.moon});
   for(let i=0;i<Math.min(g.bestLoop,5);i++){
     const a=i*2.4+.96;
-    koi(c,{x:600+Math.cos(a)*(141+i*14),y:731+Math.sin(a)*(141+i*14),angle:a-1.42,kind:'gold',seed:i*14},.51,1.95);
+    koi(c,{x:600+Math.cos(a)*(141+i*14),y:731+Math.sin(a)*(141+i*14),angle:a-1.42,kind:g.moon&&i%2?'silver':'gold',seed:i*14},.51,1.95);
   }
   for(let i=0;i<34;i++)flare(c,115+random()*955,348+random()*765,5+random()*14);
   inscription(c,'收鲤  '+g.count+'  尾     ·     最高连击  '+g.bestChain,600,1234,40);
   c.font='bold 100px Georgia,serif';c.fillStyle='#251e18';c.fillText(g.score.toLocaleString('zh-CN'),600,1351);
-  inscription(c,'墨  龙     ·     逐  日',600,1476,32,'#92311a');
+  inscription(c,g.moon?'墨  龙     ·     追  月':'墨  龙     ·     逐  日',600,1476,32,'#92311a');
+  if(stamp) {
+    c.save();c.translate(1010,1360);c.rotate(-.074);
+    c.fillStyle='#b12714';c.fillRect(-46,-86,92,172);
+    c.strokeStyle='#ffebc8';c.lineWidth=3;c.strokeRect(-39,-79,78,158);
+    inscription(c,stamp[0],0,-35,62,'#ffedc9');inscription(c,stamp[1],0,36,62,'#ffedc9');
+    c.restore();
+  }
   c.restore();
 }
 
-export function saveScroll(canvas,score) {
-  const link=document.createElement('a');
-  link.download='墨龙-逐日-'+score+'.png';
+export function saveScroll(canvas,{moon,score}) {
+  const link=canvas.ownerDocument.createElement('a');
+  link.download='墨龙-'+(moon?'追月':'逐日')+'-'+score+'.png';
   link.href=canvas.toDataURL('image/png');
   link.click();
 }
