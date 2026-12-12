@@ -1,5 +1,6 @@
 const notes=[146.83,164.81,196,220,246.94,293.66,329.63,392,440,493.88,587.33,659.25,783.99,880,987.77,1174.66];
 const phrase=[0,5,7,null,8,7,5,null,2,7,9,10,null,8,5,null,3,5,8,null,7,5,3,null,2,4,5,7,null,4,0,null];
+const moonPhrase=[5,null,9,12,11,9,7,null,4,7,10,null,9,7,5,null,2,5,7,9,12,14,12,null,11,9,7,null,4,5,2,null];
 export class Music {
   constructor() {
     this.on=true;this.ctx=null;
@@ -67,10 +68,16 @@ export class Music {
       case 'stage':
         this.beat=e.stage===1?8:0;this.next=this.ctx.currentTime+.89;
         this.wind();this.tone(114,0,.195,1.5,.48);
-        [2,5,7].forEach((n,i)=>this.pluck(n,i*.095,.115));break;
+        (e.moon?[12,9,7,5]:[2,5,7]).forEach((n,i)=>this.pluck(n,i*.095,.115));break;
       case 'down':this.wind(.26,.092,1000);break;
       case 'capture':{
+        if(e.moon&&e.stage===2){
+          const note=8+e.items[0].id;
+          this.pluck(note);this.pluck(note+3,.12,.09,2.2);
+          this.tone(notes[note]*2,.05,.06,1.6);break;
+        }
         const first=6+Math.min(5,e.chain-1);
+        if(e.mirrored)this.pluck(first-5,.05,.11,2.5);
         for(let i=0;i<Math.min(5,e.items.length+1);i++)this.pluck(first+i,.084*i,.12);
         this.wind(.49,.12,1600);
         break;
@@ -80,21 +87,23 @@ export class Music {
         [5,8,10,12].forEach((n,i)=>this.pluck(n,.12*i,.14));break;
       case 'dawn':
         this.wind(1.35,.31,228);
-        [0,2,5,7,8,10,12,13,10,8,12,13,14,15].forEach((n,i)=>this.pluck(n,i*.224,.129,2.4));
-        this.tone(81,3.18,.28,2.35,.76);
-        [0,5,7,10,12].forEach((n,i)=>this.pluck(n,3.23+i*.103,.17,3.7));break;
+        (e.moon?[12,9,7,5,2,5,7,9,11,12,14,15]:[0,2,5,7,8,10,12,13,10,8,12,13,14,15])
+          .forEach((n,i)=>this.pluck(n,i*.224,.129,2.4));
+        this.tone(81,e.moon?2.75:3.18,.28,2.35,.76);
+        (e.moon?[2,7,9,12,14]:[0,5,7,10,12]).forEach((n,i)=>this.pluck(n,(e.moon?2.8:3.23)+i*.103,.17,3.7));break;
       case 'lost':this.pluck(3,0);this.pluck(0,.14);this.wind(.88,.22,180);break;
     }
   }
-  tick(stage) {
+  tick(stage,moon=false) {
     if(!this.on||!this.ctx||this.ctx.state!=='running')return;
     const now=this.ctx.currentTime;
     if(now>=this.next){
-      const n=phrase[this.beat++%phrase.length];
+      const melody=moon?moonPhrase:phrase;
+      const n=melody[this.beat++%melody.length];
       if(n!==null)this.pluck(n,0,.057,2.3);
       if(this.beat%8===1)this.tone(notes[n||0]/2,0,.086,4.25);
       if(stage===2&&this.beat%2)this.tone(97,0,.11,.66,.43);
-      this.next=now+[.58,.44,.33][stage];
+      this.next=now+(moon?[.54,.42,.31]:[.58,.44,.33])[stage];
     }
   }
 }

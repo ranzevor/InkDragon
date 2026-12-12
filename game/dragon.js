@@ -91,9 +91,9 @@ function whiskers(c,t,light) {
   }
 }
 
-function head(c,img,p,angle,t,scale,light) {
+function head(c,img,p,angle,t,scale,light,jade) {
   c.save();c.translate(p.x,p.y);c.rotate(angle+PI/2);c.scale(scale,scale);
-  if(light)halo(c,0,5,76,'#ffcf5899','#ffb72a00');
+  if(light)halo(c,0,5,76,jade?'#77fefcaa':'#ffcf5899',jade?'#63dedd00':'#ffb72a00');
   whiskers(c,t,light);
   if(img.naturalWidth) c.drawImage(img,-54,-29,108,108);
   else{
@@ -108,7 +108,7 @@ function head(c,img,p,angle,t,scale,light) {
   c.restore();
 }
 
-export function dragon(c,img,path,t,{scale=1,light=false,ghost=false,angle=0}={}) {
+export function dragon(c,img,path,t,{scale=1,light=false,jade=false,ghost=false,angle=0}={}) {
   const len=path.length;
   if(!len) return;
   c.save();
@@ -118,10 +118,10 @@ export function dragon(c,img,path,t,{scale=1,light=false,ghost=false,angle=0}={}
     const q=pts[Math.max(0,len-4)];
     angle=Math.atan2(last.y-q.y,last.x-q.x);
     if(!ghost) mane(c,pts,t,scale,light);
-    band(c,pts,-1.15,1.15,light?'#ffbf44b3':'#261e1885',1.2*scale);
-    band(c,pts,-1,1,light?'#cd7219':'#111820',.72*scale);
-    band(c,pts,-.88,.47,light?'#ffbc42':'#293038');
-    band(c,pts,-.64,-.28,light?'#ffdb7c':'#43474a');
+    band(c,pts,-1.15,1.15,jade?'#bcfffacd':light?'#ffbf44b3':'#261e1885',1.2*scale);
+    band(c,pts,-1,1,jade?'#00777c':light?'#cd7219':'#111820',.72*scale);
+    band(c,pts,-.88,.47,jade?'#40c9c5':light?'#ffbc42':'#293038');
+    band(c,pts,-.64,-.28,jade?'#ccfff7':light?'#ffdb7c':'#43474a');
     band(c,pts,-.99,-.89,light?'#fff7b8':'#d6a458',.3*scale);
     band(c,pts,.8,.87,'#f8c66ab0');
     if(!ghost) scales(c,pts,scale,light);
@@ -140,7 +140,7 @@ export function dragon(c,img,path,t,{scale=1,light=false,ghost=false,angle=0}={}
       c.restore();
     }
   }
-  head(c,img,path[len-1],angle,t,scale,light);
+  head(c,img,path[len-1],angle,t,scale,light,jade);
   c.restore();
 }
 

@@ -23,6 +23,9 @@
     <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.2"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 7Q8 4 2 5v14q6-1 10 2 4-3 10-2V5q-6-1-10 2v14M5 9l4 .8M5 12l4 .8m6-3 4-.8m-4 3.8 4-.8"/></symbol>
+    <symbol id="stamp" viewBox="0 0 24 24"><path d="M5 4l15-1v17L4 21zM8 8h3v4H8v5m7-1V7m0 3h3m-3 4h2"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="11" r="6.3" fill="currentColor" stroke="none"/><path d="M2 16h20M6 19h12"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M14 2a10 10 0 1 0 8 14A10 10 0 0 1 14 2Z" stroke="none" fill="currentColor"/><path d="M18 5v5m-2.5-2.5h5"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
   </svg>
   <main id="screen" data-mode="home">
@@ -34,8 +37,12 @@
     <section id="home" class="column">
       <h1><img alt="墨龙" src="title.webp" draggable="false"><span class="seal" aria-label="逐日">逐日</span></h1>
       <div class="subtitle"><i></i>INK DRAGON<i></i></div>
-      <button id="start" class="brush primary">开始游戏</button>
-      <button id="guide" class="text-button"><svg><use href="#book"/></svg>玩法说明</button>
+      <button id="start" class="brush primary"><svg><use href="#sun"/></svg>逐日三卷</button>
+      <button id="chase" class="brush jade"><svg><use href="#moon"/></svg>追月三卷</button>
+      <nav class="home-links" aria-label="玩法与练习">
+        <button id="guide" class="text-button"><svg><use href="#book"/></svg>玩法说明</button>
+        <button id="book-open" class="text-button"><svg><use href="#stamp"/></svg>印谱研习</button>
+      </nav>
       <p id="best" hidden></p>
     </section>
     <aside id="hud" hidden>
@@ -45,6 +52,7 @@
         <div id="timer"><i><b></b></i><time id="time"></time></div>
       </div>
       <div id="hint"></div>
+      <div id="stamp-toast" hidden></div>
     </aside>
     <div id="tools">
       <button id="sound" class="round" aria-label="静音" title="静音 (M)"><svg><use href="#speaker"/></svg></button>
@@ -56,9 +64,11 @@
       <h2 id="outcome"></h2>
       <div class="final-score"><strong id="points"></strong><span id="record">新纪录</span></div>
       <div class="report"><div>收鲤<b id="total"></b></div><div>最高连击<b id="max-combo"></b></div><div>一圈最多<b id="max-loop"></b></div></div>
-      <button id="again" class="brush primary">再游一局</button>
+      <button id="earned" class="text-button" hidden></button>
+      <button id="again" class="brush primary"><span id="again-label">再游一局</span></button>
       <div class="end-actions">
         <button id="print" class="text-button">本局画笺</button>
+        <button id="choose-stage" class="text-button" hidden>另选一卷</button>
         <button id="back" class="text-button">返回主画面</button>
       </div>
     </section>
@@ -67,23 +77,32 @@
     <dialog id="modal" aria-labelledby="modal-title">
       <button id="dismiss" class="round" aria-label="关闭"><svg><use href="#close"/></svg></button>
       <h2 id="modal-title"></h2>
+      <p id="pause-tip"></p>
       <div id="instructions">
         <canvas id="demo" width="660" height="236" aria-label="绕鱼画圈，龙首触碰龙身即可收鲤"></canvas>
         <p><b>牵龙</b> 按住拖动，龙首碰回龙身即可合圈。松手后，可以从任意位置重新落笔。</p>
-        <p><b>收鲤</b> 一圈收多条，或连续收鲤，得分更高。圈到黑色墨涡会失去 3 秒。</p>
-        <p><b>逐日</b> 限时完成三卷。终卷收齐金鲤，再绕日一周，破开日蚀。</p>
+        <p><b>收鲤</b> 一圈多鲤或连续收鲤可加分。墨涡会打断连击，限时闯关还会扣 3 秒。</p>
+        <p><b>逐日</b> 收鲤、避涡，终卷收齐三尾金鲤，再绕日一周。</p>
+        <p><b>追月</b> 把灯和红鲤圈在一起。镜湖里的另一条龙会映出你的笔迹。终卷依次圈住发光的月珠，再圈住一边的半月。</p>
         <small>键盘用方向键移动，空格落笔或抬笔，Esc 暂停。</small>
       </div>
-      <button id="proceed" class="brush"><span id="proceed-label">开始游戏</span></button>
+      <button id="proceed" class="brush"><span id="proceed-label">逐日三卷</span></button>
+      <button id="guide-moon" class="text-button">追月三卷</button>
       <div id="pause-actions">
         <button id="review" class="text-button">玩法说明</button>
         <button id="restart" class="text-button">重新开始</button>
         <button id="leave" class="text-button">返回主画面</button>
       </div>
     </dialog>
+    <dialog id="ledger" aria-labelledby="ledger-title">
+      <button id="ledger-close" class="round" aria-label="关闭"><svg><use href="#close"/></svg></button>
+      <h2 id="ledger-title">印谱研习</h2>
+      <p class="ledger-intro">点选卷名，不限时练习。正式闯关可集印、落款。</p>
+      <div id="volumes"></div>
+    </dialog>
     <dialog id="album" aria-label="本局画笺">
       <canvas id="painting" width="1200" height="1600" aria-label="按本局单圈收鲤最多的一笔绘成的山水画"></canvas>
-      <div class="paper-actions"><button class="text-button" id="save-print">保存画笺</button><button class="text-button" id="close-print">关闭</button></div>
+      <div class="paper-actions"><button class="text-button" id="seal-print" hidden>换印</button><button class="text-button" id="save-print">保存画笺</button><button class="text-button" id="close-print">关闭</button></div>
     </dialog>
     <img id="dragon" src="crown.webp" alt="" hidden>
   </main>
