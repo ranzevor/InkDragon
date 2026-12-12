@@ -73,6 +73,19 @@ test('印章按条件逐枚解锁，失败不撤销，再次开局不重复报�
   assert.equal(b.stamps.size,7);
   b.collect({moon:true,stage:2,won:true,snared:0});
   assert.deepEqual(b.fresh,['清辉']);
+  assert.equal(b.stamps.size,8);
+  for(const [moon,title] of [[false,'护莲'],[false,'扶摇'],[true,'弦歌'],[true,'潮镜']]){
+    const g={moon,level:{title},phase:'passing'};
+    b.collect({...g,misses:1});
+    b.collect({...g,snared:1});
+    b.collect({...g,practice:true});
+    b.collect({...g,phase:'active'});
+  }
+  assert.equal(b.stamps.size,8);
+  for(const title of ['连枝','护莲','跃门','扶摇'])b.collect({moon:false,level:{title},phase:'passing'});
+  for(const title of ['北斗','弦歌','渔火','潮镜'])b.collect({moon:true,level:{title},phase:'passing'});
+  assert.equal(b.stamps.size,16);
+  assert.deepEqual(new Collection().stamps,b.stamps);
   assert.deepEqual(b.stamps,new Set(Object.values(seals).flat().map(s=>s.name)));
 });
 

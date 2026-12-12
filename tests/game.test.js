@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Journey, contains, distance } from '../game/rules.js';
 import { rng } from '../game/ink.js';
+import { playFormation } from './strokes.js';
 
 const pi = Math.PI;
 
@@ -115,7 +116,7 @@ test('窗口尺寸变化会抬笔并保持已取得的分数', () => {
 
 test('尚未收齐金鲤时，围住日轮也不会提前过关', () => {
   const { run } = play();
-  run.enter(2);
+  run.enter(run.levels.length-1);
   loop(run, run.center, 100);
   assert.equal(run.unlocked, false);
   assert.equal(run.phase, 'active');
@@ -123,12 +124,16 @@ test('尚未收齐金鲤时，围住日轮也不会提前过关', () => {
 });
 
 for (const [width, height, touch] of [[1315, 740, false], [560, 1212, true], [740, 740, true], [1750, 740, false]]) {
-  test('三卷连续通关与笔迹回放 ' + width + '×' + height, () => {
+  test('逐日十二卷连续通关与笔迹回放 ' + width + '×' + height, () => {
     const { run, events } = play(width, height, 17);
     loop(run, run.center, run.unit * .148, { seconds: .55, touch });
     for (let i = 0; i < 45 && !run.unlocked; i++) {
       if (run.phase === 'passing') advance(run, 1.6);
       assert.ok(run.canDraw);
+      if (run.level.form) {
+        playFormation(run,touch);
+        continue;
+      }
       const dangers = run.items.filter(a => a.kind === 'vortex');
       const gap = p => Math.min(...dangers.map(a => distance(a, p)));
       const candidates = run.items.filter(a => a.kind !== 'vortex');
@@ -139,13 +144,13 @@ for (const [width, height, touch] of [[1315, 740, false], [560, 1212, true], [74
     }
     assert.equal(run.unlocked, true);
     assert.equal(run.items.length, 0);
-    assert.deepEqual(events.filter(e => e.type === 'stage').map(e => e.stage), [0, 1, 2]);
+    assert.deepEqual(events.filter(e => e.type === 'stage').map(e => e.stage), Array.from({length:12},(_,i)=>i));
     loop(run, run.center, run.sunRadius * .51);
     assert.equal(run.phase, 'active');
     assert.ok(events.some(e => e.type === 'miss' && e.message));
     loop(run, run.center, run.sunRadius * 1.37, { touch, seconds: .8 });
     assert.equal(run.phase, 'dawn');
-    assert.ok(run.count >= 25);
+    assert.ok(run.count >= 25+10+8+6+6+8+12+10+9);
     assert.equal(run.history.length, events.filter(e => e.type === 'capture').length + 1);
     assert.ok(run.bestStroke.length > 0);
     advance(run, 6);

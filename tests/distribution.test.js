@@ -8,7 +8,8 @@ const game = new URL('../game/', import.meta.url);
 const assets = new Map([
   ['index.html', 'text/html'], ['style.css', 'text/css'], ['seal.svg', 'image/svg+xml'],
   ...['scroll', 'valley', 'crown', 'title'].map(file => [file + '.webp', 'image/webp']),
-  ...['main', 'rules', 'dragon', 'scene', 'ink', 'music', 'scroll', 'moon', 'moonlight', 'records', 'host']
+  ...['main', 'rules', 'dragon', 'scene', 'ink', 'music', 'scroll', 'moon', 'moonlight', 'records', 'host',
+    'chapters', 'formations', 'ornaments']
     .map(file => [file + '.js', 'text/javascript'])
 ]);
 

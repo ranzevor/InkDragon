@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Journey,distance} from '../game/rules.js';
-import {mirrorPath,halves,serpent} from '../game/moon.js';
+import {Journey,distance,chapters} from '../game/rules.js';
+import {mirrorPath,halves,serpent,moonChapters} from '../game/moon.js';
+import {playFormation} from './strokes.js';
 import {Collection} from '../game/records.js';
 
 const dt=1/120;
+const last=moonChapters.length-1;
 function advance(g,seconds){
   for(let k=0;k<Math.round(seconds/dt);k++)g.step(dt);
 }
@@ -29,11 +31,11 @@ function ring(g,{x,y},radius,{seconds=0,touch=false,direction=1}={}){
 }
 const get=(g,kind,id)=>g.items.find(a=>a.kind===kind&&(id==null||id===a.id));
 
-test('六卷均在最后一帧结束，整秒过关不多算余时奖励',()=>{
+test('二十四卷均在最后一帧结束，整秒过关不多算余时奖励',()=>{
   const {g,events}=start();
   for(const route of ['sun','moon']){
-    for(const stage of [0,1,2]){
-      g.start(route);
+    g.start(route);
+    for(const stage of g.levels.keys()){
       if(stage)g.enter(stage);
       g.begin(g.center);
       advance(g,g.level.seconds-dt);
@@ -138,7 +140,7 @@ test('镜湖能一圈收两对，镜像卷入墨涡时整笔作废且只扣一�
 
 test('衔月按顺序取珠，碰到墨涡不取珠，取齐前围月无效',()=>{
   const {g,events}=start();
-  g.enter(2);
+  g.enter(last);
   ring(g,g.center,103);
   ring(g,get(g,'pearl',2),61);
   assert.equal(g.progress,0);
@@ -158,7 +160,7 @@ test('衔月按顺序取珠，碰到墨涡不取珠，取齐前围月无效',()=
 });
 
 test('衔月不把同一圈内尚未点亮的下一颗珠提前取走',()=>{
-  const {g}=start(560,1212,2);
+  const {g}=start(560,1212,last);
   const first=get(g,'pearl',0);
   const second=get(g,'pearl',1);
   Object.assign(second,{x:first.x+9,y:first.y});
@@ -185,7 +187,7 @@ test('研习独立结算，时间、墨涡、成绩和印谱互不串用',()=>{
   assert.equal(g.phase,'active');
   assert.equal(g.remaining,34);
   assert.equal(g.chain,0);
-  g.start('sun',2);
+  g.start('sun',chapters.length-1);
   assert.equal(g.moon,false);
   assert.ok(g.eclipse);
   assert.equal(g.score,0);
@@ -240,7 +242,12 @@ for(const [w,h,touch] of [[1315,740,false],[560,1212,true],[740,740,true],[1750,
     assert.equal(g.progress,6);
     assert.equal(g.count,17);
     advance(g,1.6);
-    assert.equal(g.stage,2);
+    for(let stage=2;stage<last;stage++){
+      assert.equal(g.stage,stage);
+      playFormation(g,touch);
+      advance(g,1.6);
+    }
+    assert.equal(g.stage,last);
     assert.equal(g.mirrored,false);
     for(let i=0;i<5;i++){
       ring(g,get(g,'pearl',i),g.unit*.137,{seconds:.5,touch});
@@ -250,7 +257,7 @@ for(const [w,h,touch] of [[1315,740,false],[560,1212,true],[740,740,true],[1750,
     assert.equal(g.unlocked,true);
     assert.equal(g.items.length,0);
     assert.equal(g.mirrored,true);
-    assert.equal(g.count,17);
+    assert.equal(g.count,17+10+12+8+12);
     assert.equal(g.phase,'active');
     const target=halves(g)[touch?1:0];
     ring(g,target,g.partRadius*.75,{touch});
@@ -261,7 +268,7 @@ for(const [w,h,touch] of [[1315,740,false],[560,1212,true],[740,740,true],[1750,
     assert.equal(g.score,subtotal+1500+Math.ceil(g.remaining)*50);
     assert.ok(g.mirroredStrokes.has(g.history.length-1));
     assert.equal(g.history.length,events.filter(e=>e.type==='capture').length+1);
-    assert.deepEqual(events.filter(e=>e.type==='stage').map(e=>e.stage),[0,1,2]);
+    assert.deepEqual(events.filter(e=>e.type==='stage').map(e=>e.stage),Array.from({length:12},(_,i)=>i));
     advance(g,6);
     assert.equal(g.phase,'done');
     assert.equal(events.at(-1).won,true);
@@ -270,7 +277,7 @@ for(const [w,h,touch] of [[1315,740,false],[560,1212,true],[740,740,true],[1750,
 }
 
 test('转屏后保留已取月珠和位置，龙头与墨涡不重合',()=>{
-  const {g}=start(1315,740,2);
+  const {g}=start(1315,740,last);
   ring(g,get(g,'pearl',0),75);
   g.begin(g.center);
   g.drag({x:g.center.x+50,y:g.center.y+60});
