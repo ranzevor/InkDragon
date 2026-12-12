@@ -1,0 +1,15 @@
+name: 玩法建议
+description: 讨论游戏体验或新的交互方式
+body:
+  - type: textarea
+    id: situation
+    attributes:
+      label: 目前的玩法或操作遇到了什么问题？
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 希望玩家怎样操作，看到什么变化？
+    validations:
+      required: true

@@ -1,0 +1,20 @@
+InkDragon / 墨龙 · 逐日
+
+自 0.1.0 起，Ranzevor 按材料类型提供以下许可。
+
+Apache License 2.0
+  game/ 中的 HTML、CSS 和 JavaScript，包括绘制及合成音乐的代码
+  tools/、tests/、package.json、.gitattributes 和 .github/workflows/
+  完整条款见 LICENSES/Apache-2.0.txt
+  https://www.apache.org/licenses/LICENSE-2.0
+
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+  本项目的 Markdown 文档、协作模板
+  game/scroll.webp、game/title.webp、game/valley.webp、game/crown.webp、game/seal.svg
+  完整条款见 LICENSES/CC-BY-4.0.txt
+  https://creativecommons.org/licenses/by/4.0/
+
+作品署名  Ranzevor · 墨龙 · 逐日 (InkDragon)
+作品来源  https://github.com/ranzevor/InkDragon
+
+LICENSES/ 内的许可原文沿用各自的条款。游戏调用设备上的系统字体，仓库不分发字体文件。

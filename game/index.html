@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8ead2">
+  <title>墨龙 · INK DRAGON</title>
+  <link rel="icon" href="seal.svg" type="image/svg+xml">
+  <link rel="preload" href="scroll.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="title.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="speaker" viewBox="0 0 24 24">
+      <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke-width="1.3"/>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+    </symbol>
+    <symbol id="muted" viewBox="0 0 24 24">
+      <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke-width="1.3"/><path d="m16 10 5 5m0-5-5 5"/>
+    </symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.2"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 7Q8 4 2 5v14q6-1 10 2 4-3 10-2V5q-6-1-10 2v14M5 9l4 .8M5 12l4 .8m6-3 4-.8m-4 3.8 4-.8"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  </svg>
+  <main id="screen" data-mode="home">
+    <div id="valley"></div>
+    <img id="landscape" alt="" src="valley.webp" hidden>
+    <div id="sky"></div>
+    <div id="cover"><img src="scroll.webp" alt="" fetchpriority="high" draggable="false"></div>
+    <canvas id="world" aria-label="画卷。按住鼠标或用手指拖动画圈，圈住锦鲤。" tabindex="-1"></canvas>
+    <section id="home" class="column">
+      <h1><img alt="墨龙" src="title.webp" draggable="false"><span class="seal" aria-label="逐日">逐日</span></h1>
+      <div class="subtitle"><i></i>INK DRAGON<i></i></div>
+      <button id="start" class="brush primary">开始游戏</button>
+      <button id="guide" class="text-button"><svg><use href="#book"/></svg>玩法说明</button>
+      <p id="best" hidden></p>
+    </section>
+    <aside id="hud" hidden>
+      <div class="stats"><span class="score-badge">得分</span><strong id="score">000000</strong><span id="chain"></span></div>
+      <div id="goal">
+        <div class="goal-title"><span id="chapter"></span><strong id="target"></strong></div>
+        <div id="timer"><i><b></b></i><time id="time"></time></div>
+      </div>
+      <div id="hint"></div>
+    </aside>
+    <div id="tools">
+      <button id="sound" class="round" aria-label="静音" title="静音 (M)"><svg><use href="#speaker"/></svg></button>
+      <button id="fullscreen" class="round" aria-label="全屏" title="全屏 (F)"><svg><use href="#expand"/></svg></button>
+      <button id="freeze" class="round" aria-label="暂停" title="暂停 (Esc)" hidden><svg><use href="#pause"/></svg></button>
+    </div>
+    <section id="result" class="column" hidden>
+      <div class="subtitle" id="outcome-top"></div>
+      <h2 id="outcome"></h2>
+      <div class="final-score"><strong id="points"></strong><span id="record">新纪录</span></div>
+      <div class="report"><div>收鲤<b id="total"></b></div><div>最高连击<b id="max-combo"></b></div><div>一圈最多<b id="max-loop"></b></div></div>
+      <button id="again" class="brush primary">再游一局</button>
+      <div class="end-actions">
+        <button id="print" class="text-button">本局画笺</button>
+        <button id="back" class="text-button">返回主画面</button>
+      </div>
+    </section>
+    <div id="wipe" hidden></div>
+    <div id="announce" role="status" class="sr"></div>
+    <dialog id="modal" aria-labelledby="modal-title">
+      <button id="dismiss" class="round" aria-label="关闭"><svg><use href="#close"/></svg></button>
+      <h2 id="modal-title"></h2>
+      <div id="instructions">
+        <canvas id="demo" width="660" height="236" aria-label="绕鱼画圈，龙首触碰龙身即可收鲤"></canvas>
+        <p><b>牵龙</b> 按住拖动，龙首碰回龙身即可合圈。松手后，可以从任意位置重新落笔。</p>
+        <p><b>收鲤</b> 一圈收多条，或连续收鲤，得分更高。圈到黑色墨涡会失去 3 秒。</p>
+        <p><b>逐日</b> 限时完成三卷。终卷收齐金鲤，再绕日一周，破开日蚀。</p>
+        <small>键盘用方向键移动，空格落笔或抬笔，Esc 暂停。</small>
+      </div>
+      <button id="proceed" class="brush"><span id="proceed-label">开始游戏</span></button>
+      <div id="pause-actions">
+        <button id="review" class="text-button">玩法说明</button>
+        <button id="restart" class="text-button">重新开始</button>
+        <button id="leave" class="text-button">返回主画面</button>
+      </div>
+    </dialog>
+    <dialog id="album" aria-label="本局画笺">
+      <canvas id="painting" width="1200" height="1600" aria-label="按本局单圈收鲤最多的一笔绘成的山水画"></canvas>
+      <div class="paper-actions"><button class="text-button" id="save-print">保存画笺</button><button class="text-button" id="close-print">关闭</button></div>
+    </dialog>
+    <img id="dragon" src="crown.webp" alt="" hidden>
+  </main>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

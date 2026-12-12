@@ -1,0 +1,14 @@
+{
+  "name": "ink-dragon",
+  "version": "0.1.0",
+  "description": "墨龙 · 逐日 — 让龙首触碰龙身，在一笔之间圈收锦鲤的水墨网页游戏",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0 AND CC-BY-4.0",
+  "repository": "github:ranzevor/InkDragon",
+  "engines": { "node": ">=22.15.0" },
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test"
+  }
+}
